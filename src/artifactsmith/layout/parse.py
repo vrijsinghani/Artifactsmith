@@ -555,13 +555,19 @@ def _space_after_task_mark(source: str) -> str:
         if match is None:
             lines.append(line)
             continue
-        gap = match.group(3).replace("\t", " ")
-        if gap == "":
-            gap = " "
-        if gap == match.group(3):
+        raw_gap = match.group(3)
+        rest = match.group(4)
+        # A mark glued to the next character is a link or a word, not a task.
+        if raw_gap == "" and rest != "":
             lines.append(line)
             continue
-        lines.append(f"{match.group(1)}[{match.group(2)}]{gap}{match.group(4)}")
+        gap = raw_gap.replace("\t", " ")
+        if gap == "":
+            gap = " "
+        if gap == raw_gap:
+            lines.append(line)
+            continue
+        lines.append(f"{match.group(1)}[{match.group(2)}]{gap}{rest}")
     return "\n".join(lines)
 
 

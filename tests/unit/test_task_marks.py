@@ -154,6 +154,20 @@ def test_wrapped_checked_item_stays_done():
     assert "Ship the build" in blocks[0].children[0].plain
 
 
+def test_bullet_link_is_not_rewritten_into_a_task():
+    blocks, _notes = parse_markdown("- [x](https://example.com)\n")
+    html = blocks[0].children[0].html
+    assert 'href="https://example.com"' in html
+    assert "asl-sr" not in html
+
+
+def test_mark_glued_to_a_word_is_not_a_checkbox():
+    blocks, _notes = parse_markdown("- [x]tra\n")
+    html = blocks[0].children[0].html
+    assert "asl-sr" not in html
+    assert "[x]tra" in blocks[0].children[0].plain
+
+
 def test_tab_after_a_checked_mark_stays_done():
     blocks, _notes = parse_markdown("- [x]\tdone\n")
     assert "Done" in blocks[0].children[0].html
