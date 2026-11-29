@@ -33,6 +33,10 @@ _STAT_VALUE_LIMIT = 24
 _STAT_VALUE_TAIL = re.compile(r"^(\S+)\s+(.+)$")
 # $5,800, 15%, 3x, 1.2M, 12. A word such as Customer does not match.
 _STAT_AMOUNT = re.compile(r"^[+\-]?[$€£¥₹]?\d{1,3}(?:,\d{3})*(?:\.\d+)?(?:[kKmMbB]|%|[xX])?$")
+# The task-list plugin treats a tab or a line break as a task, then records
+# checked only when a normal space follows the mark. This rewrites the copy
+# the layout parser reads. Stored markdown is unchanged.
+_TASK_LINE = re.compile(r"^(\s*(?:[-+*]|\d+[.)])\s+)\[([ xX])\]([ \t]*)(.*)$")
 
 
 def _parser(source: str) -> MarkdownIt:
@@ -70,7 +74,8 @@ def _item_checked(tokens: list[Token], index: int) -> bool:
     on the list-item token the walker is standing on.
     """
     for tok in tokens[index:]:
-        if tok.type == "list_item_close":
+        # A nested list is the child's item, not this one. Stop before it.
+        if tok.type in ("list_item_close", "list_item_open", "bullet_list_open", "ordered_list_open"):
             return False
         parts = [tok.content or ""]
         for child in tok.children or []:
@@ -243,10 +248,8 @@ class _Walker:
         task = "task-list-item" in raw_class.split()
         self.i += 1
         children: list[Block] = []
-        checked = False
+        checked = _item_checked(self.tokens, self.i) if task else False
         while self.i < len(self.tokens) and self.tokens[self.i].type != "list_item_close":
-            if task:
-                checked = checked or _item_checked(self.tokens, self.i)
             child = self.one()
             if child is not None:
                 children.append(child)
@@ -539,9 +542,32 @@ def _tame_line(line: str) -> str:
     return "".join(parts)
 
 
+def _space_after_task_mark(source: str) -> str:
+    """Put a normal space after a task mark so the plugin can record checked."""
+    lines: list[str] = []
+    in_fence = False
+    for line in source.split("\n"):
+        if line.lstrip().startswith("```"):
+            in_fence = not in_fence
+            lines.append(line)
+            continue
+        match = None if in_fence else _TASK_LINE.match(line)
+        if match is None:
+            lines.append(line)
+            continue
+        gap = match.group(3).replace("\t", " ")
+        if gap == "":
+            gap = " "
+        if gap == match.group(3):
+            lines.append(line)
+            continue
+        lines.append(f"{match.group(1)}[{match.group(2)}]{gap}{match.group(4)}")
+    return "\n".join(lines)
+
+
 def parse_markdown(source: str) -> tuple[list[Block], list[str]]:
     """Parse ``source``. Raises nothing for soft problems; those are notes."""
-    source = _tame_brackets(source or "")
+    source = _space_after_task_mark(_tame_brackets(source or ""))
     tokens = _parser(source).parse(source)
     walker = _Walker(list(tokens))
     blocks = _merge_timelines([block for block in walker.blocks() if block.kind != "skipped"])
