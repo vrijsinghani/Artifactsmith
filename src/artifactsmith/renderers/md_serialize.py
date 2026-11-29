@@ -12,6 +12,9 @@ _MD_TEXT_ESCAPE_RE = re.compile(r"([\\`*_{}\[\]()!<>])")
 # fragments (e.g. ``https:<TAB>//127.0.0.1``) cannot be re-linkified.
 _MD_FAIL_CLOSED_SPECIALS = "\\`*_{}[]()#+.!|<>~-:@"
 _MD_FAIL_CLOSED_RE = re.compile(r"([\\`*_{}\[\]()#+.!|<>~:@\-])")
+# A task mark is only these three prefixes, and only at the start of a list item.
+# The gap is a normal space, a tab, or the end of the line. A non-breaking space is not a gap.
+_TASK_MARK_RE = re.compile(r"^\\\[( |[xX])\\\](?=[ \t]|$)")
 
 
 def _unescape_md_specials(text: str, specials: str) -> str:
@@ -46,6 +49,14 @@ def escape_all_md_punctuation(text: str) -> str:
     """
     plain = _unescape_md_specials(text, _MD_FAIL_CLOSED_SPECIALS)
     return _MD_FAIL_CLOSED_RE.sub(r"\\\1", plain)
+
+
+def _restore_task_mark(line: str) -> str:
+    """Put back one leading task mark that text escaping just wrote."""
+    match = _TASK_MARK_RE.match(line)
+    if match is None:
+        return line
+    return "[" + match.group(1) + "]" + line[match.end() :]
 
 
 def _attr_str(tok: Token, name: str) -> str:
@@ -140,15 +151,13 @@ def _serialize_list(tokens: list[Token], start: int, end: int, *, ordered: bool)
             # Continuations need indent ≥ marker width (ordered ``1. `` is 3 spaces).
             indent = " " * len(bullet)
             lines = body.strip("\n").split("\n")
-            if not lines:
-                parts.append(bullet + "\n")
-            else:
-                parts.append(bullet + lines[0] + "\n")
-                for ln in lines[1:]:
-                    if ln == "":
-                        parts.append("\n")
-                    else:
-                        parts.append(indent + ln + "\n")
+            lines[0] = _restore_task_mark(lines[0])
+            parts.append(bullet + lines[0] + "\n")
+            for ln in lines[1:]:
+                if ln == "":
+                    parts.append("\n")
+                else:
+                    parts.append(indent + ln + "\n")
             i = close + 1
         else:
             i += 1
@@ -166,7 +175,11 @@ def serialize_blocks(tokens: list[Token], i: int = 0, end: int | None = None) ->
         elif tok.type == "paragraph_open":
             close = _find_close(tokens, i, "paragraph_close")
             body, _ = serialize_blocks(tokens, i + 1, close)
-            parts.append(body.strip("\n") + "\n\n")
+            text = body.strip("\n")
+            # A tight task item must not gain a blank line before a nested list.
+            # Other tight paragraphs keep the blank line they have today.
+            tight_task = bool(tok.hidden) and _TASK_MARK_RE.match(text.split("\n", 1)[0]) is not None
+            parts.append(text + ("\n" if tight_task else "\n\n"))
             i = close + 1
         elif tok.type == "heading_open":
             close = _find_close(tokens, i, "heading_close")
