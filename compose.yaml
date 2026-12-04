@@ -10,7 +10,7 @@ x-store: &store-env
 services:
   storage:
     # rustfs/rustfs:1.0.1
-    image: rustfs/rustfs@sha256:ee717072290bec9b11abfc0365f8310b00df1cd9b3639943edae47bdef05044a
+    image: rustfs/rustfs@sha256:69bd3c4d8d79b74723bfd68c9fbd9085155d4d4b44a5a136d87502f3075cc68c
     # Internal only: no published ports. The object store is reachable only on the compose network.
     environment:
       RUSTFS_ACCESS_KEY: ${AM_STORE_KEY:?Set AM_STORE_KEY in .env (run ./scripts/ensure-local-env.sh)}
