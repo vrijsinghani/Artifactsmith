@@ -1076,8 +1076,21 @@ async def _finish_text(
     return _Finish(result=result)
 
 
+# A whole-page refresh is larger than a patch can return inside the patch timeout.
+_WHOLE_REFRESH_RE = re.compile(
+    r"\b(?:refresh|update|regenerate|rebuild)\s+(?:all|every(?:thing)?|the\s+(?:whole|entire))\b",
+    re.I,
+)
+
+
 def _note_patch_fallback(notes: list[str], reason: str) -> None:
     line = f"edit patch fell back: {reason}"
+    notes.append(line)
+    log.info("%s", line)
+
+
+def _note_patch_skipped(notes: list[str]) -> None:
+    line = "edit patch skipped: whole-page refresh"
     notes.append(line)
     log.info("%s", line)
 
@@ -1200,7 +1213,9 @@ async def run_build(
     user = build_user_prompt(verbatim, display_name, base_source, base_version, history, source)
 
     notes: list[str] = []
-    if base_source is not None and patch:
+    if base_source is not None and patch and _WHOLE_REFRESH_RE.search(verbatim):
+        _note_patch_skipped(notes)
+    elif base_source is not None and patch:
         patched = await _try_edit_patch(
             fmt=fmt,
             chosen=chosen,

@@ -400,3 +400,58 @@ async def test_marker_in_hunk_falls_back_to_a_rewrite(monkeypatch: pytest.Monkey
     assert "<<<<<<< SEARCH" not in page
     assert "<<<" not in page
     assert page.index("Events") < page.index("Facts")
+
+
+@pytest.mark.asyncio
+async def test_whole_page_refresh_skips_the_patch(
+    monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    calls: list[tuple[str, str, float]] = []
+
+    async def fake_call(model: str, system: str, user: str, timeout: float = 300) -> str:
+        calls.append((system, user, timeout))
+        return _full(PAGE, "Refreshed the dashboard.")
+
+    monkeypatch.setattr(b.llm, "call", fake_call)
+    with caplog.at_level(logging.INFO, logger="artifactsmith.builder"):
+        result = await b.run_build(**_kw(verbatim="Refresh all dashboard KPIs ... with the latest live snapshot"))
+    assert len(calls) == 1
+    system, user, timeout = calls[0]
+    assert PATCH_SYSTEM_ADDENDUM not in system
+    assert "Return the complete updated file." in user
+    assert timeout == 300
+    assert "edit patch skipped: whole-page refresh" in result.notes
+    assert "edit patch skipped: whole-page refresh" in caplog.text
+
+
+@pytest.mark.asyncio
+async def test_narrow_edit_still_tries_the_patch(monkeypatch: pytest.MonkeyPatch) -> None:
+    calls: list[tuple[str, float]] = []
+
+    async def fake_call(model: str, system: str, user: str, timeout: float = 300) -> str:
+        calls.append((system, timeout))
+        return _patch("<title>Stores</title>", "<title>Q4 Report</title>", "Changed the title.")
+
+    monkeypatch.setattr(b.llm, "call", fake_call)
+    result = await b.run_build(**_kw(verbatim="Change the title to Q4 Report"))
+    assert len(calls) == 1
+    assert calls[0][0].endswith(PATCH_SYSTEM_ADDENDUM)
+    assert calls[0][1] == b.CFG.edit_patch_timeout_s
+    assert "Q4 Report" in result.files["index.html"].decode()
+    assert "edit patch skipped: whole-page refresh" not in result.notes
+
+
+@pytest.mark.parametrize(
+    "text",
+    ["refresh all", "Update every chart", "regenerate the whole page"],
+)
+def test_whole_refresh_regex_matches(text: str) -> None:
+    assert b._WHOLE_REFRESH_RE.search(text)
+
+
+@pytest.mark.parametrize(
+    "text",
+    ["refresh the title", "update the footer link", "add all three logos"],
+)
+def test_whole_refresh_regex_misses(text: str) -> None:
+    assert b._WHOLE_REFRESH_RE.search(text) is None
