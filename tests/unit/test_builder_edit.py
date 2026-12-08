@@ -443,7 +443,13 @@ async def test_narrow_edit_still_tries_the_patch(monkeypatch: pytest.MonkeyPatch
 
 @pytest.mark.parametrize(
     "text",
-    ["refresh all", "Update every chart", "regenerate the whole page"],
+    [
+        "refresh all",
+        "Update every chart",
+        "regenerate the whole page",
+        "Refresh the dashboard with the latest live snapshot and apply three factual corrections",
+        "update the report with the latest numbers",
+    ],
 )
 def test_whole_refresh_regex_matches(text: str) -> None:
     assert b._WHOLE_REFRESH_RE.search(text)
@@ -451,7 +457,14 @@ def test_whole_refresh_regex_matches(text: str) -> None:
 
 @pytest.mark.parametrize(
     "text",
-    ["refresh the title", "update the footer link", "add all three logos"],
+    [
+        "refresh the title",
+        "update the footer link",
+        "add all three logos",
+        "refresh the date in the footer",
+        "Update the dashboard title",
+        "refresh the page header with the latest logo",
+    ],
 )
 def test_whole_refresh_regex_misses(text: str) -> None:
     assert b._WHOLE_REFRESH_RE.search(text) is None

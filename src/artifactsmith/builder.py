@@ -1078,7 +1078,10 @@ async def _finish_text(
 
 # A whole-page refresh is larger than a patch can return inside the patch timeout.
 _WHOLE_REFRESH_RE = re.compile(
-    r"\b(?:refresh|update|regenerate|rebuild)\s+(?:all|every(?:thing)?|the\s+(?:whole|entire))\b",
+    r"\b(?:refresh|update|regenerate|rebuild)\s+(?:"
+    r"all|every(?:thing)?|the\s+(?:whole|entire)|"
+    r"the\s+(?:dashboard|page|report)\s+with\s+the\s+latest"
+    r")\b",
     re.I,
 )
 
