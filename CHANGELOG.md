@@ -26,6 +26,7 @@ Version numbers follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html
 
 ### Fixed
 
+- An edit that refreshes, updates, regenerates, or rebuilds the dashboard, page, or report with the latest data skips the patch timeout and rewrites the page.
 - PDF and Word export draw chart and diagram fences as images (PNG with alt text in DOCX) instead of printing the fence. A chart or diagram that cannot be drawn, including a Mermaid xychart or flowchart, becomes a table. The PDF and DOCX prompt names the chart and diagram fences and says Mermaid is not supported. Category labels on a chart with 12 or fewer categories are slanted or shortened instead of dropped.
 - A timeline accepts `Oct 10: Blog topics approved` as well as `date | title | note`, and the PDF and DOCX prompt shows that line. A diagram that cannot be drawn keeps its lines as a list or table. A chart series of only years stays ungrouped (`1998`); a mixed series groups every value (`2,010` beside `1,840`). Wrapping quotes are removed from chart labels.
 - A summary that copies a prompt placeholder, including "one or two sentences", is replaced with the first sentence of the page. The fallback is plain text: tags are removed, HTML entities stay escaped, and a link keeps its text without the URL. A table-only page uses its title, or a short sentence, instead of an empty summary. The fast-path summary slot is `<one sentence>`. A stat value longer than 24 characters is split into the value and a note only when it starts with a number or amount, and the stat example shows a short note again.
