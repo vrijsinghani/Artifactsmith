@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+from collections.abc import Iterator
 
 import boto3
 from botocore.config import Config as BotoConfig
@@ -133,6 +134,12 @@ class Store:
         stdio_mode.refuse()
         r = self.s3.get_object(Bucket=self.bucket, Key=key)
         return r["Body"].read(), r.get("ContentType", "application/octet-stream")
+
+    def get_range(self, key: str, start: int, end: int) -> Iterator[bytes]:
+        """Yield one inclusive byte range. ``end`` is the last byte, as in HTTP Range."""
+        stdio_mode.refuse()
+        body = self.s3.get_object(Bucket=self.bucket, Key=key, Range=f"bytes={start}-{end}")["Body"]
+        yield from body.iter_chunks(262144)
 
     def purge_prefix(self, prefix: str) -> int:
         """Hard-delete every object version and delete marker under a prefix."""

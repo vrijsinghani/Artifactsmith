@@ -125,15 +125,19 @@ def test_classify_href_still_blocks_raster_data_urls() -> None:
     assert classify_href(_url("png")) == "blocked"
 
 
-def test_csp_constants_are_unchanged() -> None:
-    assert "img-src data:" in EXPORT_CSP
+def test_csp_allows_same_origin_media() -> None:
+    """Hosted video and posters load from this origin. Scripts stay forbidden."""
+    assert "img-src 'self' data:" in EXPORT_CSP
+    assert "media-src 'self'" in EXPORT_CSP
     assert "script-src 'none'" in EXPORT_CSP
     assert EXPORT_CSP == (
         "default-src 'none'; script-src 'none'; style-src 'unsafe-inline'; "
-        "img-src data:; font-src data:; object-src 'none'; base-uri 'none'; form-action 'none'"
+        "img-src 'self' data:; font-src data:; object-src 'none'; base-uri 'none'; form-action 'none'; "
+        "media-src 'self'"
     )
     assert CSP.startswith(
-        "default-src 'none'; img-src data:; media-src data:; style-src 'unsafe-inline'; script-src 'none';"
+        "default-src 'none'; img-src 'self' data:; media-src 'self' data:; style-src 'unsafe-inline'; "
+        "script-src 'none';"
     )
 
 

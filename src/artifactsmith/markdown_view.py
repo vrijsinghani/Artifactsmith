@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import re
+
 from .config import CFG
 from .layout.model import LayoutError
 from .layout.render import render_layout
@@ -13,6 +15,14 @@ from .styles import DEFAULT_STYLE
 
 class MarkdownViewError(Exception):
     """The stored markdown cannot be shown as a safe HTML page."""
+
+
+_MEDIA_TAG_RE = re.compile(r"</?(?:video|source)\b[^>]*>", re.I)
+
+
+def _strip_hosted_media(html: str) -> str:
+    """Markdown pages do not host video. Drop the tags and keep fallback text."""
+    return _MEDIA_TAG_RE.sub("", html)
 
 
 def is_markdown_primary(name: str, content_type: str) -> bool:
@@ -30,7 +40,7 @@ def markdown_share_html(source: bytes, *, title: str, style: str) -> bytes:
         raise MarkdownViewError("markdown is not utf-8") from exc
     try:
         html, _notes = render_layout(text, style=style or DEFAULT_STYLE, title=title or "Page")
-        clean = sanitize_html_document(html)
+        clean = _strip_hosted_media(sanitize_html_document(html))
     except (LayoutError, HtmlSanitizeError) as exc:
         raise MarkdownViewError("markdown view rejected") from exc
     problems = check_content(

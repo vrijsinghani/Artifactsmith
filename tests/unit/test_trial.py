@@ -1659,6 +1659,7 @@ async def test_trial_tool_list_omits_publish():
     assert "publish" in [tool.name for tool in await server.mcp.list_tools()]
     hidden = await names(_Request({"trial": True}))
     assert "publish" not in hidden
+    assert "prepare_asset_upload" not in hidden
     assert "create" in hidden
     assert "publish" in await names(_Request({"trial": False}))
     assert "publish" in await names(_Request({}))

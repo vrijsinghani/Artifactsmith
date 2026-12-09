@@ -20,6 +20,8 @@ from starlette.routing import Route
 from starlette.types import ASGIApp, Receive, Scope, Send
 
 from . import __version__, stdio_mode
+from .asset_http import preview_asset, shared_asset, upload_asset
+from .assets import ASSET_BYTES_RE
 from .config import CFG, _setting
 from .llm import openai_key_missing
 from .markdown_view import MarkdownViewError, is_markdown_primary, markdown_share_html
@@ -46,7 +48,9 @@ INSTRUCTIONS = (
     "until the job is done, failed, or needs_input, then show the card (title, version, preview_url, "
     "assumptions). Pass the user's exact words in verbatim_request. Pass your notes as "
     "source_content or source_files. If a needed fact is missing, the job ends as needs_input with a short "
-    "missing message and stores no file. create and publish do not publish a share link. share publishes a "
+    "missing message and stores no file. create and publish do not publish a share link. "
+    "prepare_asset_upload returns a signed PUT URL for one video or poster on an HTML artifact "
+    "(permission edit; hosted tokens cannot call it). share publishes a "
     "public link for one exact version (lifetime AM_SHARE_TTL_DAYS; 0 means until revoked). unshare revokes "
     "immediately. A token reaches only its own workspace and only the permissions it was granted."
 )
@@ -76,8 +80,11 @@ mcp = FastMCP(
 _list_tools = mcp.list_tools
 
 
+_HIDDEN_FROM_HOSTED = frozenset({"publish", "prepare_asset_upload"})
+
+
 async def _list_tools_for_caller() -> list[Any]:
-    """Trial tokens do not see publish. Other callers see every tool."""
+    """Hosted trial and demo tokens do not see publish or prepare_asset_upload."""
     tools = await _list_tools()
     try:
         request = mcp._mcp_server.request_context.request
@@ -85,7 +92,7 @@ async def _list_tools_for_caller() -> list[Any]:
         return tools
     principal = getattr(request, "scope", {}).get("am_principal") if request is not None else None
     if isinstance(principal, dict) and (principal.get("trial") or principal.get("demo")):
-        return [tool for tool in tools if tool.name != "publish"]
+        return [tool for tool in tools if tool.name not in _HIDDEN_FROM_HOSTED]
     return tools
 
 
@@ -532,6 +539,30 @@ def inspect(
     return _run(_svc().inspect, principal, artifact_id, version, include_content)
 
 
+@mcp.tool(
+    title="Prepare asset upload",
+    annotations=_ann("Prepare asset upload", read_only=False, destructive=False, open_world=False),
+)
+def prepare_asset_upload(
+    ctx: Context[Any, Any, Any],
+    artifact_id: Annotated[str, Field(description="HTML artifact that will own the file. Required.")],
+    content_type: Annotated[
+        str,
+        Field(description="video/mp4, video/webm, image/png, image/jpeg, or image/webp. Required."),
+    ],
+    size: Annotated[int, Field(description="Exact file size in bytes. Required.")],
+) -> dict[str, Any]:
+    """Signed PUT URL for one video or poster image on an HTML artifact.
+
+    Permission: edit. Hosted trial and demo tokens cannot call this.
+    Arguments: artifact_id, content_type, size (all required). size is the exact byte length.
+    Returns: asset_id, file (ast_<id>.<ext>), kind, content_type, size, upload (method, url, headers,
+    expires_in, single_use), curl, and html that names the file with a relative src or poster.
+    The url uses the public share origin. PUT that URL once. Then put the html into an HTML page.
+    Example: prepare_asset_upload(artifact_id="art_example", content_type="video/mp4", size=1048576)"""
+    return _run(_svc().prepare_asset_upload, _principal(ctx), artifact_id, content_type, size)
+
+
 # Read-only: the 15-minute download URL is an HMAC, not a stored grant. The audit line does not grant access.
 @mcp.tool(
     title="Export file",
@@ -758,9 +789,9 @@ mcp.custom_route("/.well-known/openai-apps-challenge", methods=["GET"])(openai_a
 
 # ---------------- preview origin (separate port = separate origin; no cookies, strict CSP) ----------------
 CSP = (
-    "default-src 'none'; img-src data:; media-src data:; style-src 'unsafe-inline'; script-src 'none'; "
-    "font-src data:; connect-src 'none'; form-action 'none'; frame-ancestors 'none'; base-uri 'none'; "
-    "sandbox allow-popups allow-popups-to-escape-sandbox allow-top-navigation-by-user-activation"
+    "default-src 'none'; img-src 'self' data:; media-src 'self' data:; style-src 'unsafe-inline'; "
+    "script-src 'none'; font-src data:; connect-src 'none'; form-action 'none'; frame-ancestors 'none'; "
+    "base-uri 'none'; sandbox allow-popups allow-popups-to-escape-sandbox allow-top-navigation-by-user-activation"
 )
 
 
@@ -799,7 +830,23 @@ def _view_html(aid: str, page: bytes, *, credit: bool) -> bytes:
     return shown
 
 
+def _asset_slash_redirect(request: Request, body: bytes) -> Response | None:
+    """A bare /s/<id> or /p/<id> cannot resolve a relative asset name. Send the slash form."""
+    path = request.url.path
+    if path.endswith("/") or ASSET_BYTES_RE.search(body) is None:
+        return None
+    return Response(status_code=308, headers={"Location": f"{path}/", "Cache-Control": "no-store"})
+
+
+def _html_page(request: Request, body: bytes, content_type: str, name: str) -> Response:
+    redirect = _asset_slash_redirect(request, body)
+    if redirect is not None:
+        return redirect
+    return _serve(body, content_type, name, attachment=False)
+
+
 async def _open_page(
+    request: Request,
     *,
     aid: str,
     version: int,
@@ -828,15 +875,15 @@ async def _open_page(
         except MarkdownViewError:
             logging.getLogger("artifactsmith").warning("markdown view refused artifact=%s version=%s", aid, version)
             return _not_found()
-        return _serve(
+        return _html_page(
+            request,
             _view_html(aid, stamp_share_title(html, shown), credit=credit),
             MIME["html"],
             SOURCE_NAME["html"],
-            attachment=False,
         )
     if name.endswith(".html") or (ct or "").lower().startswith("text/html"):
         page = stamp_share_title(data, shown)
-        return _serve(_view_html(aid, page, credit=credit), ct, name, attachment=False)
+        return _html_page(request, _view_html(aid, page, credit=credit), ct, name)
     return _serve(data, ct, name, attachment=False)
 
 
@@ -848,6 +895,7 @@ async def preview(request: Request) -> Response:
     download = request.url.path.endswith("/" + SOURCE_NAME["markdown"])
     raw = download or request.query_params.get("raw") == "1"
     return await _open_page(
+        request,
         aid=sl["artifact_id"],
         version=int(sl["version"]),
         sha=None,
@@ -882,6 +930,7 @@ async def shared(request: Request) -> Response:
     download = request.url.path.endswith("/" + SOURCE_NAME["markdown"])
     raw = download or request.query_params.get("raw") == "1"
     return await _open_page(
+        request,
         aid=s["artifact_id"],
         version=version,
         sha=sha,
@@ -896,10 +945,13 @@ preview_app = Starlette(
         Route("/p/{token}", preview),
         Route("/p/{token}/", preview),
         Route("/p/{token}/document.md", preview),
+        Route("/p/{token}/{file}", preview_asset, methods=["GET", "HEAD"]),
         Route("/dl/{token}", download),
         Route("/s/{sid}", shared),
         Route("/s/{sid}/", shared),
         Route("/s/{sid}/document.md", shared),
+        Route("/s/{sid}/{file}", shared_asset, methods=["GET", "HEAD"]),
+        Route("/u/{token}", upload_asset, methods=["PUT"]),
         Route("/healthz", healthz),
     ]
 )
