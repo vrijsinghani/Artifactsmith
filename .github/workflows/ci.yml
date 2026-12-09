@@ -59,9 +59,15 @@ jobs:
             libgdk-pixbuf-2.0-0 libffi8 libjpeg-turbo8 libopenjp2-7 \
             shared-mime-info fonts-liberation pandoc
           sudo apt-get install -y --no-install-recommends chromium-browser \
-            || sudo apt-get install -y --no-install-recommends chromium
-          CHROME="$(command -v chromium-browser || command -v chromium || true)"
-          echo "CHROME_BIN=${CHROME}" >> "$GITHUB_ENV"
+            || sudo apt-get install -y --no-install-recommends chromium \
+            || true
+          # The distro chromium package is a snap stub and does not decode H.264.
+          # Browser tests follow CHROME_BIN, and the video test launches /usr/bin/chromium.
+          curl -fsSL -o /tmp/google-chrome.deb https://dl.google.com/linux/direct/google-chrome-stable_current_amd64.deb
+          sudo apt-get install -y /tmp/google-chrome.deb
+          sudo ln -sfn /usr/bin/google-chrome-stable /usr/bin/chromium
+          sudo ln -sfn /usr/bin/google-chrome-stable /usr/bin/chromium-browser
+          echo "CHROME_BIN=/usr/bin/google-chrome-stable" >> "$GITHUB_ENV"
           pandoc --version | head -n 1
       - name: Install
         run: |

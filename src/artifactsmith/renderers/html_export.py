@@ -12,7 +12,8 @@ HTML_NS = "http://www.w3.org/1999/xhtml"
 SVG_NS = "http://www.w3.org/2000/svg"
 EXPORT_CSP = (
     "default-src 'none'; script-src 'none'; style-src 'unsafe-inline'; "
-    "img-src data:; font-src data:; object-src 'none'; base-uri 'none'; form-action 'none'"
+    "img-src 'self' data:; font-src data:; object-src 'none'; base-uri 'none'; form-action 'none'; "
+    "media-src 'self'"
 )
 EXPORT_CSP_META = f'<meta http-equiv="Content-Security-Policy" content="{EXPORT_CSP}">'
 _DOC_TAGS = frozenset({"html", "head", "body", "title", "style", "meta"})

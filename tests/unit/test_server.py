@@ -33,6 +33,13 @@ class FakeStore:
     def get(self, key: str) -> tuple[bytes, str]:
         return self.objects[key]
 
+    def get_range(self, key: str, start: int, end: int):
+        data, _ct = self.objects[key]
+        blob = data[start : end + 1]
+        step = 262144
+        for offset in range(0, len(blob), step):
+            yield blob[offset : offset + step]
+
     def ensure_bucket(self) -> bool:
         return False
 
@@ -184,8 +191,8 @@ def _assert_page_csp(header: str) -> None:
     ]
     assert parts[:-1] == [
         "default-src 'none'",
-        "img-src data:",
-        "media-src data:",
+        "img-src 'self' data:",
+        "media-src 'self' data:",
         "style-src 'unsafe-inline'",
         "script-src 'none'",
         "font-src data:",

@@ -53,6 +53,8 @@ Clients open `http://192.0.2.10:8780/mcp`. Preview and share links use the LAN h
 
 Share and preview URLs embed `AM_SHARE_URL` / `AM_PREVIEW_URL` when returned. After you change those settings for LAN serving, previously copied links still point at the old base host — call `share` again or copy the URL from `inspect` / `status`.
 
+`prepare_asset_upload` builds its PUT URL from `AM_SHARE_URL` (never the preview or API origin). The preview proxy must forward `PUT /u/` and `GET /s/<id>/<file>` to the preview port. Video files are capped by `AM_ASSET_VIDEO_MAX_BYTES` (default 32 MiB), posters by `AM_ASSET_IMAGE_MAX_BYTES` (default 2 MiB), and one artifact by `AM_ASSET_ARTIFACT_MAX_BYTES` (default 300 MiB) and `AM_ASSET_ARTIFACT_MAX_COUNT` (default 40).
+
 ### Reverse proxy with TLS
 
 Keep the bind on loopback and terminate TLS on the proxy:

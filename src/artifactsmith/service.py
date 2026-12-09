@@ -11,11 +11,13 @@ import logging
 import re
 import secrets
 import time
+from collections.abc import Sequence
 from datetime import UTC, datetime
 from html import escape, unescape
 from typing import Any
 
 from . import builder, llm, trial
+from .assets import ASSET_TYPES, UPLOAD_TTL_S, hosted_media_count, kind_cap
 from .build_mode import ModeError, parse_build_mode
 from .config import CFG
 from .db import DB, jloads
@@ -1576,7 +1578,24 @@ class Service:
             out["share"] = self._share_state(a["id"], int(target))
             if include_content and v["status"] == "done":
                 self._attach_inspected_content(out, a, v)
+        out["assets"] = self._ready_assets(a["id"])
         return out
+
+    def _ready_assets(self, artifact_id: str) -> Sequence[dict[str, Any]]:
+        rows = self.db.all(
+            "SELECT id, ext, content_type, size FROM assets WHERE artifact_id=? AND state='ready' "
+            "ORDER BY created_at, id",
+            artifact_id,
+        )
+        return [
+            {
+                "asset_id": row["id"],
+                "file": f"{row['id']}.{row['ext']}",
+                "content_type": row["content_type"],
+                "size": int(row["size"]),
+            }
+            for row in rows
+        ]
 
     def _attach_inspected_content(self, out: dict[str, Any], a: dict[str, Any], v: dict[str, Any]) -> None:
         """Read the target version's text after check_access. Never the binary primary."""
@@ -1638,7 +1657,7 @@ class Service:
         ext = EXTENSION.get(version_format(v, a), "html")
         as_name = f"{a['slug']}-v{v['version']:03d}.{ext}"
         self.audit(principal, "export", artifact_id=a["id"], version=v["version"])
-        return {
+        result: dict[str, Any] = {
             "artifact_id": a["id"],
             "version": v["version"],
             "file": as_name,
@@ -1646,6 +1665,96 @@ class Service:
             "self_contained": True,
             "download_url": self.download_link(a, v["version"], primary, as_name),
             "expires_in": "15m",
+        }
+        if version_format(v, a) == "html":
+            data, _ct, _name = self.read_file(a["id"], int(v["version"]), None)
+            count = hosted_media_count(data.decode("utf-8"))
+            if count:
+                result["self_contained"] = False
+                result["warning"] = (
+                    f"{count} hosted media files are not in the download; they play only from the share link"
+                )
+        return result
+
+    def prepare_asset_upload(
+        self, principal: dict[str, Any], artifact_id: str, content_type: str, size: int
+    ) -> dict[str, Any]:
+        """Mint one pending asset and a 15-minute single-use upload URL on the public share origin."""
+        if principal.get("trial") or principal.get("demo"):
+            raise AMError("hosted tokens cannot upload assets")
+        self.require(principal, "edit")
+        artifact = self.get_artifact(principal, artifact_id)
+        if artifact.get("deleting_at"):
+            raise AMError("artifact is being deleted")
+        spec = ASSET_TYPES.get(content_type)
+        if spec is None:
+            raise AMError("unsupported asset type")
+        if isinstance(size, bool) or not isinstance(size, int):
+            raise AMError("size must be an integer number of bytes")
+        kind, ext = spec
+        cap = kind_cap(kind)
+        if size < 1 or size > cap:
+            raise AMError(f"size must be 1..{cap} bytes")
+        asset_id = rid("ast_", 8)
+        file_name = f"{asset_id}.{ext}"
+        t = now()
+        with self.db.tx() as conn:
+            conn.execute(
+                "DELETE FROM assets WHERE artifact_id=? AND state='pending' AND expires_at<=?",
+                (artifact["id"], t),
+            )
+            used = conn.execute(
+                "SELECT COUNT(*) n, COALESCE(SUM(size), 0) total FROM assets "
+                "WHERE artifact_id=? AND (state='ready' OR (state='pending' AND expires_at>?))",
+                (artifact["id"], t),
+            ).fetchone()
+            if used is None:
+                raise AMError("artifact asset limit reached")
+            if int(used["n"]) >= int(CFG.asset_artifact_max_count) or int(used["total"]) + size > int(
+                CFG.asset_artifact_max_bytes
+            ):
+                raise AMError("artifact asset limit reached")
+            conn.execute(
+                "INSERT INTO assets (id, artifact_id, workspace, kind, content_type, ext, size, sha256, state, "
+                "created_by, created_at, expires_at) VALUES (?,?,?,?,?,?,?,NULL,'pending',?,?,?)",
+                (
+                    asset_id,
+                    artifact["id"],
+                    artifact["workspace"],
+                    kind,
+                    content_type,
+                    ext,
+                    size,
+                    principal["name"],
+                    t,
+                    t + UPLOAD_TTL_S,
+                ),
+            )
+        token = sign({"u": asset_id}, UPLOAD_TTL_S)
+        base = CFG.share_url.rstrip("/")
+        url = f"{base}/u/{token}"
+        if kind == "video":
+            html = (
+                '<video controls preload="metadata" playsinline>'
+                f'<source src="{file_name}" type="{content_type}"></video>'
+            )
+        else:
+            html = f'<video controls preload="metadata" playsinline poster="{file_name}"></video>'
+        return {
+            "asset_id": asset_id,
+            "file": file_name,
+            "kind": kind,
+            "content_type": content_type,
+            "size": size,
+            "upload": {
+                "method": "PUT",
+                "url": url,
+                "headers": {"Content-Type": content_type},
+                "expires_in": "15m",
+                "single_use": True,
+            },
+            "curl": f"curl -sS --fail-with-body -T <file> -H 'Content-Type: {content_type}' '{url}'",
+            "html": html,
         }
 
     # ---------------- share / unshare ----------------
@@ -1829,7 +1938,7 @@ class Service:
             if busy:
                 raise AMError("a build is still running during delete; retry after it finishes")
             c.execute("UPDATE shares SET revoked_at=? WHERE artifact_id=? AND revoked_at IS NULL", (now(), a["id"]))
-            for tbl in ("versions", "jobs", "shares", "delete_tokens", "short_links"):
+            for tbl in ("versions", "jobs", "shares", "delete_tokens", "short_links", "assets"):
                 c.execute(f"DELETE FROM {tbl} WHERE artifact_id=?", (a["id"],))
             for row in c.execute("SELECT client, key, result_json FROM idempotency").fetchall():
                 try:

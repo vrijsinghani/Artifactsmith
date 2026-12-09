@@ -312,6 +312,7 @@ PDF goes through WeasyPrint, which needs Pango and Cairo. The Docker image does 
 | `create` | `create` | Queue a private build. Optional `format`, `style`, and `mode`. Does not create a share link. |
 | `publish` | `publish` | Store Markdown to get a styled page, or store HTML you designed yourself. No model call. |
 | `edit` | `edit` | New version from the latest done version. Refuses a stale `base_version`. |
+| `prepare_asset_upload` | `edit` | Signed PUT URL for one video or poster on an HTML artifact. Hosted tokens do not see it. |
 | `status` | `read` | Poll, or `wait` (0 to 90 seconds), until done, failed, or needs_input. |
 | `list_artifacts` | `read` | Catalog for the token's workspace. |
 | `inspect` | `read` | Manifest, history, share state. Optional `include_content` returns the stored text of that version, capped at the publish character limit. |
@@ -435,6 +436,17 @@ The first call does not delete anything. It returns `step` (`"confirm"`), `confi
 ```json
 { "artifact_id": "art_example", "confirm_token": "paste-the-token" }
 ```
+
+### `prepare_asset_upload`
+
+Permission: `edit`. Hosted tokens cannot call it, and it is omitted from their tool list.
+
+Arguments: `artifact_id`, `content_type` (`video/mp4`, `video/webm`, `image/png`, `image/jpeg`, or `image/webp`), and `size` (the exact byte length).
+
+The call returns `file` (`ast_<id>.<ext>`), a one-time `upload.url` on the public share origin (`AM_SHARE_URL`), and an `html` snippet. PUT the file to that URL with the returned `Content-Type`. The page then names the file with a relative `src` or `poster`, for example `<source src="ast_k3mq7x2bw4ta.mp4" type="video/mp4">`. A poster uses `poster="ast_<id>.jpg"`. There is no autoplay. Markdown, PDF, DOCX, and XLSX do not play these files. `export` of an HTML page that names them warns that the download does not include the media. `inspect` lists ready files under `assets`. Deleting the artifact deletes the files.
+
+Caps: `AM_ASSET_VIDEO_MAX_BYTES` (32 MiB), `AM_ASSET_IMAGE_MAX_BYTES` (2 MiB), `AM_ASSET_ARTIFACT_MAX_BYTES` (300 MiB), and `AM_ASSET_ARTIFACT_MAX_COUNT` (40). The preview host must forward `PUT /u/` and `GET /s/<id>/<file>` to the preview port.
+
 ## Configuration
 
 Every setting also has a `NAME_FILE` variant that reads the value from a file.
@@ -452,6 +464,10 @@ Every setting also has a `NAME_FILE` variant that reads the value from a file.
 | `AM_SHARE_TTL_DAYS` | `30` | `0` means until revoked. |
 | `AM_SHARE_TTL_MAX_DAYS` | `365` | Cap on positive TTLs. |
 | `AM_SHARE_CREDIT` | `true` | Show a quiet "Made with ArtifactSmith" link on shared HTML pages. `false` hides it. Exports, previews, and stored files never include it. |
+| `AM_ASSET_VIDEO_MAX_BYTES` | 33554432 | Largest video file `prepare_asset_upload` accepts. |
+| `AM_ASSET_IMAGE_MAX_BYTES` | 2097152 | Largest poster image. |
+| `AM_ASSET_ARTIFACT_MAX_BYTES` | 314572800 | Total hosted bytes on one artifact, including unexpired pending uploads. |
+| `AM_ASSET_ARTIFACT_MAX_COUNT` | 40 | How many ready and unexpired pending files one artifact can have. |
 | `AM_STORE_ENDPOINT` | (required) | S3-compatible object store. |
 | `AM_STORE_BUCKET` | `artifacts` | Bucket name. |
 | `AM_STORE_KEY` / `AM_STORE_SECRET` | (required) | Object-store credentials. |
@@ -507,7 +523,7 @@ Permissions are `create`, `read`, `edit`, `publish`, `export`, `share`, and `del
 
 Builds stay private until you call `share`. That creates a public `/s/…` URL that follows the latest done version. Pass `version` or `pin` to freeze one version on its own URL. `unshare` makes it return 404. `unshare` with a version revokes only that pin. A shared HTML page adds one quiet footer line, "Made with ArtifactSmith", linking to the GitHub repo. Set `AM_SHARE_CREDIT=false` to leave that line off. The line is not written into the stored file, a preview, or an export.
 
-Preview and share pages run on their own port, send no cookies, and set CSP `script-src 'none'` with `sandbox allow-popups allow-popups-to-escape-sandbox allow-top-navigation-by-user-activation`.
+Preview and share pages run on their own port, send no cookies, and set CSP `script-src 'none'` with `img-src 'self' data:`, `media-src 'self' data:`, and `sandbox allow-popups allow-popups-to-escape-sandbox allow-top-navigation-by-user-activation`. A hosted video or poster is a file on that same origin. The page names it as `ast_<id>.<ext>`. Remote video URLs, `autoplay`, and event handlers are removed.
 
 My pages (`/app/` on the API origin) is a read-only catalog for the token's workspace. Sign-in pastes a token into a form. The response sets an HttpOnly, SameSite=Strict session cookie on path `/app` and does not put the token in the URL. The cookie is Secure when `AM_API_URL` is `https` (or when `AM_COOKIE_SECURE=true`). Each request loads the token again, so a revoke drops the session immediately. Another workspace's artifact id is a 404. The list shows 50 pages at a time. Times use America/New_York unless the viewer sets another IANA zone; the page names that zone. Behind a reverse proxy, set `AM_TRUSTED_PROXIES` to that proxy so a failed sign-in is counted for the client (`X-Real-IP`, or the rightmost `X-Forwarded-For` hop) and for a hash of the token prefix. IPv6 clients share a `/64`. Each IPv4 address is its own bucket, including an IPv4-mapped IPv6 address. Other peers cannot supply those headers. The preview origin does not serve `/app/`.
 

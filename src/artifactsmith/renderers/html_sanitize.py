@@ -108,6 +108,8 @@ _ALLOWED_TAGS: set[str] = {
     "u",
     "ul",
     "var",
+    "video",
+    "source",
     "wbr",
 }
 
@@ -139,6 +141,8 @@ _ALLOWED_ATTRIBUTES: dict[str, set[str]] = {
     "*": {"class", "id", "title", "lang", "dir", "data-label", "aria-label"},
     "a": {"href", "title"},
     "img": {"alt", "width", "height", "src", "srcset"},
+    "video": {"controls", "poster", "src", "preload", "playsinline", "muted", "loop", "width", "height"},
+    "source": {"src", "type"},
     "td": {"colspan", "rowspan"},
     "th": {"colspan", "rowspan", "scope"},
     "col": {"span"},
@@ -162,6 +166,37 @@ _BODY_RE = re.compile(r"<body\b[^>]*>(.*?)</body>", re.I | re.S)
 _VIEWPORT_META = '<meta name="viewport" content="width=device-width, initial-scale=1">'
 
 
+class _MediaSkip:
+    """Sentinel: this attribute is not a hosted video or poster attribute."""
+
+
+_MEDIA_SKIP = _MediaSkip()
+_ASSET_NAME = re.compile(r"ast_[a-z2-7]{12}\.(mp4|webm|png|jpg|webp)\Z")
+_VIDEO_EXT = frozenset({"mp4", "webm"})
+_POSTER_EXT = frozenset({"png", "jpg", "webp"})
+
+
+def _media_attribute(tag: str, attr: str, value: str) -> str | None | _MediaSkip:
+    """Hosted file names on video and source. ``_MEDIA_SKIP`` means this attribute is not one of those."""
+    if tag not in ("video", "source"):
+        return _MEDIA_SKIP
+    cleaned = value.strip()
+    if attr in ("src", "poster"):
+        if _ASSET_NAME.fullmatch(cleaned) is None:
+            return None
+        ext = cleaned.rsplit(".", 1)[-1]
+        if attr == "poster":
+            return cleaned if ext in _POSTER_EXT else None
+        return cleaned if ext in _VIDEO_EXT else None
+    if tag == "source" and attr == "type":
+        return cleaned if cleaned in ("video/mp4", "video/webm") else None
+    if tag == "video" and attr == "preload":
+        return cleaned if cleaned in ("none", "metadata", "auto") else None
+    if tag == "video" and attr in ("width", "height"):
+        return cleaned if cleaned.isdigit() else None
+    return _MEDIA_SKIP
+
+
 def _attribute_filter(tag: str, attr: str, value: str) -> str | None:
     """Allow public http(s) on <a href> only; reject other remote resource URLs."""
     if tag in SVG_TAGS:
@@ -172,6 +207,9 @@ def _attribute_filter(tag: str, attr: str, value: str) -> str | None:
     # a remote or relative candidate on an otherwise valid img.
     if tag == "img" and attr == "srcset":
         return value.strip() if _img_attr_kept(attr, value) else None
+    media = _media_attribute(tag, attr, value)
+    if not isinstance(media, _MediaSkip):
+        return media
     if attr not in ("href", "src", "cite", "xlink:href", "action", "formaction", "poster"):
         return value
     from .links import classify_href, emit_href, public_href_or_none

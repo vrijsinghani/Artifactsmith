@@ -259,6 +259,19 @@ class Config:
     max_output_bytes: int = field(
         default_factory=lambda: _setting_int("AM_MAX_OUTPUT_BYTES", 50 * 1024 * 1024, minimum=1)
     )
+    # Hosted video and poster images. Count and bytes include ready rows and unexpired pending rows.
+    asset_video_max_bytes: int = field(
+        default_factory=lambda: _setting_int("AM_ASSET_VIDEO_MAX_BYTES", 33_554_432, minimum=1)
+    )
+    asset_image_max_bytes: int = field(
+        default_factory=lambda: _setting_int("AM_ASSET_IMAGE_MAX_BYTES", 2_097_152, minimum=1)
+    )
+    asset_artifact_max_bytes: int = field(
+        default_factory=lambda: _setting_int("AM_ASSET_ARTIFACT_MAX_BYTES", 314_572_800, minimum=1)
+    )
+    asset_artifact_max_count: int = field(
+        default_factory=lambda: _setting_int("AM_ASSET_ARTIFACT_MAX_COUNT", 40, minimum=1)
+    )
     # Link allow-list (comma-separated hostnames). Empty by default.
     allowed_link_domains: list[str] = field(
         default_factory=lambda: [h.strip() for h in _setting("AM_ALLOWED_LINK_DOMAINS", "").split(",") if h.strip()]

@@ -24,6 +24,8 @@ _EXPECTED: dict[str, tuple[bool, bool, bool]] = {
     "list_artifacts": (True, False, False),
     # A done card inserts a private /p/ link. include_content only reads stored text.
     "inspect": (False, False, False),
+    # Inserts a pending asset row and returns a signed PUT URL. It does not write the file.
+    "prepare_asset_upload": (False, False, False),
     # 15-minute HMAC download URL. No link row is stored. The audit line does not grant access.
     "export": (True, False, False),
     # Inserts a share row whose URL is reachable by anyone on the public internet.

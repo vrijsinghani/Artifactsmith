@@ -6,14 +6,6 @@ from artifactsmith import store as store_mod
 from artifactsmith.store import Store, StoreError, vdir
 
 
-class _FakeBody:
-    def __init__(self, data: bytes):
-        self._data = data
-
-    def read(self) -> bytes:
-        return self._data
-
-
 class _FakeS3:
     def __init__(self):
         self.buckets: set[str] = set()
@@ -39,9 +31,24 @@ class _FakeS3:
         self.objects[Key] = (Body, ContentType)
         return {"VersionId": "vid-1"}
 
-    def get_object(self, Bucket, Key):
+    def get_object(self, Bucket, Key, Range=None):
         data, ct = self.objects[Key]
-        return {"Body": _FakeBody(data), "ContentType": ct}
+        if Range:
+            start_s, end_s = Range.removeprefix("bytes=").split("-", 1)
+            data = data[int(start_s) : int(end_s) + 1]
+
+        class _Body:
+            def __init__(self, payload: bytes) -> None:
+                self._payload = payload
+
+            def read(self) -> bytes:
+                return self._payload
+
+            def iter_chunks(self, size: int):
+                for offset in range(0, len(self._payload), size):
+                    yield self._payload[offset : offset + size]
+
+        return {"Body": _Body(data), "ContentType": ct}
 
     def delete_object(self, Bucket, Key, VersionId):
         self.objects.pop(Key, None)
@@ -86,6 +93,7 @@ def test_ensure_put_get_purge(monkeypatch):
     assert vid == "vid-1"
     data, ct = s.get("ws/a/v001/index.html")
     assert data == b"hi" and ct == "text/html"
+    assert b"".join(s.get_range("ws/a/v001/index.html", 1, 2)) == b"i"
 
     fake.pages = [
         {

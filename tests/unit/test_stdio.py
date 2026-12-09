@@ -368,6 +368,7 @@ async def test_flag_on_trial_request_still_omits_publish(monkeypatch: pytest.Mon
 
     hidden = await names(_Request({"trial": True}))
     assert "publish" not in hidden
+    assert "prepare_asset_upload" not in hidden
     assert "publish" in await names(_Request({"trial": False}))
     assert "publish" in await names(None)
 

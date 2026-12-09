@@ -83,4 +83,10 @@ Then create a tiny web page with `create`. Pass `display_name`, `verbatim_reques
 
 Call `status` with the returned `job_id` and `wait` set to 90. When `status` is `done`, call `share` with the `artifact_id`. Return the share link in `url`.
 
+## Video
+
+`prepare_asset_upload` is for one video or poster on an HTML artifact. It needs permission `edit`. Pass `artifact_id`, `content_type` (`video/mp4`, `video/webm`, `image/png`, `image/jpeg`, or `image/webp`), and `size` in bytes.
+
+PUT the file to `upload.url` with the `Content-Type` in `upload.headers`. The URL is single-use and lasts 15 minutes. Then publish HTML that uses the returned `html` snippet. The `src` and `poster` values are file names such as `ast_k3mq7x2bw4ta.mp4`. Do not set `autoplay`. Share the page when it should be public. `inspect` lists ready files in `assets`.
+
 On a server you run yourself, `create` needs `OPENAI_API_KEY` or `AM_LLM_KEY`.
