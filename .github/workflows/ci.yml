@@ -60,6 +60,11 @@ jobs:
             shared-mime-info fonts-liberation pandoc
           sudo apt-get install -y --no-install-recommends chromium-browser \
             || sudo apt-get install -y --no-install-recommends chromium
+          # The distro chromium build does not decode H.264. The video test
+          # launches /usr/bin/chromium and the fixture MP4 has to play.
+          curl -fsSL -o /tmp/google-chrome.deb https://dl.google.com/linux/direct/google-chrome-stable_current_amd64.deb
+          sudo apt-get install -y /tmp/google-chrome.deb
+          sudo ln -sfn /usr/bin/google-chrome-stable /usr/bin/chromium
           CHROME="$(command -v chromium-browser || command -v chromium || true)"
           echo "CHROME_BIN=${CHROME}" >> "$GITHUB_ENV"
           pandoc --version | head -n 1

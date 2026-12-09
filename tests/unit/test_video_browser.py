@@ -152,11 +152,24 @@ def _assert_playback(
     assert opened is not None
     assert any(status == 308 for _url, status in statuses)
     assert page.url.endswith("/")
-    page.wait_for_function(
-        """() => [...document.querySelectorAll('video')].every(
-            (video) => video.readyState >= 2 && video.duration > 0 && video.videoWidth > 0 && video.error === null
-        )"""
-    )
+    try:
+        page.wait_for_function(
+            """() => [...document.querySelectorAll('video')].every(
+                (video) => video.readyState >= 2 && video.duration > 0 && video.videoWidth > 0 && video.error === null
+            )""",
+            timeout=20000,
+        )
+    except Exception as exc:
+        media = page.evaluate(
+            """() => [...document.querySelectorAll('video')].map((video) => ({
+                id: video.id,
+                ready: video.readyState,
+                width: video.videoWidth,
+                duration: video.duration,
+                error: video.error && (video.error.code + ' ' + (video.error.message || ''))
+            }))"""
+        )
+        raise AssertionError(media) from exc
     state = page.evaluate(
         """() => ({
             scripts: document.scripts.length,
