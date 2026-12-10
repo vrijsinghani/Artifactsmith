@@ -39,7 +39,8 @@ def admit_publish(
     svc.require(principal, "publish")
     html_text = optional_text(html, "html")
     md_text = optional_text(markdown, "markdown")
-    summary_text_value = summary_text(summary)
+    # None stays None so a new version can keep the previous summary. "" clears it.
+    checked_summary = None if summary is None else summary_text(summary)
     assumption_values = assumption_list(assumptions)
     note_value = note_text(note)
     idem = svc._validate_idempotency_key(idempotency_key)
@@ -54,7 +55,7 @@ def admit_publish(
             base_version=int(base_version),
             html=html_text,
             markdown=md_text,
-            summary=summary_text_value,
+            summary=checked_summary,
             assumptions=assumption_values,
             format=format,
             workspace=workspace,
@@ -68,7 +69,7 @@ def admit_publish(
         principal,
         html=html_text,
         markdown=md_text,
-        summary=summary_text_value,
+        summary="" if checked_summary is None else checked_summary,
         assumptions=assumption_values,
         slug=slug,
         display_name=display_name,

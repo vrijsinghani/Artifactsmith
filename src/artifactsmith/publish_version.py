@@ -28,7 +28,7 @@ def publish_version(
     base_version: int,
     html: str | None,
     markdown: str | None,
-    summary: str,
+    summary: str | None,
     assumptions: list[str],
     format: str | None,
     workspace: str | None,
@@ -53,6 +53,7 @@ def publish_version(
     require_body(fmt, html, markdown)
     requested_name = svc._requested_name(display_name, str(artifact["slug"]))
     chosen = _kept_style(svc, artifact["id"], style)
+    kept_summary = _kept_summary(svc, artifact["id"], summary)
     fingerprint = svc._request_fingerprint(
         {
             "op": "publish_version",
@@ -61,7 +62,7 @@ def publish_version(
             "format": fmt,
             "html": html,
             "markdown": markdown,
-            "summary": summary,
+            "summary": kept_summary,
             "assumptions": assumptions,
             "style": chosen,
             **({"note": note} if note else {}),
@@ -72,7 +73,7 @@ def publish_version(
     if prior:
         return dict(prior, idempotent_replay=True)
     jid, t = rid("job_"), now()
-    payload = dump_payload(html, markdown, summary, assumptions)
+    payload = dump_payload(html, markdown, kept_summary, assumptions)
     with svc.db.tx() as c:
         svc._check_quota(c, principal)
         replay = idem_hit(c, principal, idempotency_key, fingerprint)
@@ -123,6 +124,17 @@ def publish_version(
     )
     svc._enqueue(jid)
     return result
+
+
+def _kept_summary(svc: Service, artifact_id: str, summary: str | None) -> str:
+    """Keep the latest done summary when the caller omits it. An explicit string, including "", is stored as given."""
+    if summary is not None:
+        return summary
+    prev = svc.db.one(
+        "SELECT summary FROM versions WHERE artifact_id=? AND status='done' ORDER BY version DESC LIMIT 1",
+        artifact_id,
+    )
+    return str((prev or {}).get("summary") or "")
 
 
 def _kept_style(svc: Service, artifact_id: str, style: str | None) -> str:

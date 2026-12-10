@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import json
 import sqlite3
 import time
 from collections.abc import Iterator
@@ -173,6 +174,117 @@ async def test_publish_new_version(svc: Service, no_model: dict[str, int]) -> No
             base_version=1,
             html="<html><body><p>version three</p></body></html>",
         )
+
+
+_CARD = "# Card\n\nThe harbor is open.\n"
+_CARD_NEXT = "# Card\n\nThe harbor is closed.\n"
+
+
+def _summary_kwargs(summary: str | None) -> dict[str, str]:
+    if summary is None:
+        return {}
+    return {"summary": summary}
+
+
+def _manifest_summary(svc: Service, artifact_id: str, version: int) -> str:
+    artifact = svc.db.must("SELECT workspace FROM artifacts WHERE id=?", artifact_id)
+    prefix = svc.store.prefix(str(artifact["workspace"]), artifact_id, version)
+    raw, _content_type = svc.store.get(prefix + "manifest.json")
+    data = json.loads(raw)
+    return str(data["summary"])
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("first_summary", "next_summary", "expected"),
+    [
+        ("First summary text", None, "First summary text"),
+        ("First summary text", "Second summary text", "Second summary text"),
+        ("First summary text", "", ""),
+        (None, None, ""),
+    ],
+)
+async def test_publish_version_summary_follows_the_caller(
+    svc: Service,
+    no_model: dict[str, int],
+    first_summary: str | None,
+    next_summary: str | None,
+    expected: str,
+) -> None:
+    principal = _principal()
+    created = svc.publish(
+        principal,
+        display_name="Card",
+        slug="card-summary",
+        format="markdown",
+        markdown=_CARD,
+        **_summary_kwargs(first_summary),
+    )
+    await svc._run_job(str(created["job_id"]))
+    follow = svc.publish(
+        principal,
+        artifact_id=str(created["artifact_id"]),
+        base_version=1,
+        format="markdown",
+        markdown=_CARD_NEXT,
+        **_summary_kwargs(next_summary),
+    )
+    stored = svc.db.must(
+        "SELECT publish_json FROM versions WHERE artifact_id=? AND version=?",
+        created["artifact_id"],
+        follow["version"],
+    )
+    assert json.loads(str(stored["publish_json"]))["summary"] == expected
+    await svc._run_job(str(follow["job_id"]))
+    assert no_model["n"] == 0
+    assert _manifest_summary(svc, str(created["artifact_id"]), int(follow["version"])) == expected
+
+
+@pytest.mark.asyncio
+async def test_publish_version_omitted_summary_replays_the_same_job(svc: Service, no_model: dict[str, int]) -> None:
+    principal = _principal()
+    created = svc.publish(
+        principal,
+        display_name="Card",
+        slug="card-replay",
+        format="markdown",
+        markdown=_CARD,
+        summary="First summary text",
+    )
+    await svc._run_job(str(created["job_id"]))
+    follow = svc.publish(
+        principal,
+        artifact_id=str(created["artifact_id"]),
+        base_version=1,
+        format="markdown",
+        markdown=_CARD_NEXT,
+        idempotency_key="sum-keep",
+    )
+    replay = svc.publish(
+        principal,
+        artifact_id=str(created["artifact_id"]),
+        base_version=1,
+        format="markdown",
+        markdown=_CARD_NEXT,
+        idempotency_key="sum-keep",
+    )
+    assert replay["idempotent_replay"] is True
+    assert replay["job_id"] == follow["job_id"]
+    with pytest.raises(AMError, match="idempotency_key was already used"):
+        svc.publish(
+            principal,
+            artifact_id=str(created["artifact_id"]),
+            base_version=1,
+            format="markdown",
+            markdown=_CARD_NEXT,
+            summary="",
+            idempotency_key="sum-keep",
+        )
+    await svc._run_job(str(follow["job_id"]))
+    assert no_model["n"] == 0
+    assert _manifest_summary(svc, str(created["artifact_id"]), 2) == "First summary text"
+    rows = svc.db.must("SELECT COUNT(*) AS n FROM versions WHERE artifact_id=?", created["artifact_id"])
+    assert rows["n"] == 2
 
 
 @pytest.mark.asyncio
