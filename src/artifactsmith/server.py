@@ -448,7 +448,8 @@ def publish(
     page ends as failed, and error names the check that failed. publish does not create a share link.
     It counts toward the per-token build quota and requires the publish permission.
 
-    summary and assumptions are optional card fields. Each is rejected when the call arrives if it is
+    summary and assumptions are optional card fields. On a new version, omit summary to keep the
+    summary of the latest done version; pass an empty summary to clear it. Each is rejected when the call arrives if it is
     longer than the metadata cap (the same 'metadata exceeds N characters' error the job would report).
     They are also scanned like model output. On markdown, style changes the opened page. On HTML, style
     is recorded and the submitted page is not restyled."""
