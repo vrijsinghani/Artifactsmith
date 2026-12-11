@@ -425,7 +425,7 @@ def publish(
     Want a styled page? Pass Markdown and it is styled automatically. Omit format when you pass
     markdown and no html. style is house, bold, editorial, playful, terminal, or swiss (default house)
     and is applied when the page is opened. The stored file stays Markdown. You can still pass
-    format=markdown. On a new artifact, if you also pass html, html is the page unless you set format.
+    format=markdown. Diagrams: ```mermaid flowchart/graph and sequenceDiagram are drawn as pictures; other Mermaid types show as code. ```flow and ```sequence also work. On a new artifact, if you also pass html, html is the page unless you set format.
     Raw HTML is shown
     exactly as given, with no ArtifactSmith styling. If that HTML has little or no CSS, the result
     includes warning. Pass format for pdf, docx, or xlsx.

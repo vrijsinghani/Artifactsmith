@@ -27,6 +27,7 @@ Version numbers follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html
 
 ### Fixed
 
+- A Markdown page draws a `mermaid` flowchart, graph, or sequenceDiagram as a picture, including on a phone. Other Mermaid types stay code on the page and a table in PDF, Word, and Excel. Node text is the label, and a sequence is no longer a one-column dump of the fence.
 - An edit that refreshes, updates, regenerates, or rebuilds the dashboard, page, or report with the latest data skips the patch timeout and rewrites the page.
 - PDF and Word export draw chart and diagram fences as images (PNG with alt text in DOCX) instead of printing the fence. A chart or diagram that cannot be drawn, including a Mermaid xychart or flowchart, becomes a table. The PDF and DOCX prompt names the chart and diagram fences and says Mermaid is not supported. Category labels on a chart with 12 or fewer categories are slanted or shortened instead of dropped.
 - A timeline accepts `Oct 10: Blog topics approved` as well as `date | title | note`, and the PDF and DOCX prompt shows that line. A diagram that cannot be drawn keeps its lines as a list or table. A chart series of only years stays ungrouped (`1998`); a mixed series groups every value (`2,010` beside `1,840`). Wrapping quotes are removed from chart labels.

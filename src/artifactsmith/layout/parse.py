@@ -16,8 +16,11 @@ from mdit_py_plugins.tasklists import tasklists_plugin
 
 from ..renderers.raster_data import raster_data_image
 from .chart import parse_chart
-from .diagram import read_fence, steps_block, timeline_from_children
+from .diagram import Drawn, read_fence, steps_block, timeline_from_children
+from .diagram_draw import draw_diagram
+from .diagram_parse import Flow, Sequence
 from .inline import cell_html, esc, plain_text, render_inlines
+from .mermaid import parse as parse_mermaid
 from .model import ALLOWED_ATTRS, CALLOUTS, Block, Cell, classify
 from .tables import limit_table
 
@@ -430,7 +433,10 @@ class _Walker:
                 numbers=tuple(series[0][1]),
                 series=tuple((name, tuple(vals)) for name, vals in series),
             )
-        drawn = read_fence(info, tok.content or "")
+        content = tok.content or ""
+        drawn = read_fence(info, content)
+        if drawn is None and info.split()[:1] and info.split()[0].lower() == "mermaid":
+            drawn = _drawn_mermaid(content)
         if drawn is not None:
             self.notes.extend(drawn.notes)
             if drawn.svg is None:
@@ -439,7 +445,7 @@ class _Walker:
             return Block(kind="diagram", plain=drawn.kind, html=drawn.svg, source=drawn.source)
         lang = info.split()[0] if info else ""
         attrs = {"lang": lang} if _LANG.fullmatch(lang) else {}
-        return Block(kind="code", html=tok.content or "", attrs=attrs)
+        return Block(kind="code", html=content, attrs=attrs)
 
     def _raw_html(self, source: str) -> Block:
         if self.html_blocks >= _HTML_MAX or len(source.encode("utf-8")) > _HTML_CAP:
@@ -447,6 +453,15 @@ class _Walker:
             return Block(kind="skipped")
         self.html_blocks += 1
         return Block(kind="html", html=source)
+
+
+def _drawn_mermaid(content: str) -> Drawn | None:
+    """A mermaid fence the drawer can paint, or None to keep the code block."""
+    model = parse_mermaid(content)
+    if not isinstance(model, (Flow, Sequence)):
+        return None
+    kind = "sequence" if isinstance(model, Sequence) else "flow"
+    return Drawn(kind, draw_diagram(kind, model), ())
 
 
 def _zip_series(labels: list[str], series: list[tuple[str, list[float | None]]]) -> list[list[str]]:
