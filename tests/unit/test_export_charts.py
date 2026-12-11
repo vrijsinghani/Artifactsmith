@@ -126,7 +126,7 @@ def test_undrawable_fence_is_a_table_and_python_stays_code():
     assert "keep this" in _html(PYTHON)
 
 
-def test_mermaid_xychart_and_flowchart_are_drawn_and_sequence_is_a_table():
+def test_mermaid_xychart_flowchart_and_sequence_are_drawn():
     chart_html = _html(MERMAID_CHART)
     assert "<svg" in chart_html
     assert "June" in chart_html
@@ -137,17 +137,20 @@ def test_mermaid_xychart_and_flowchart_are_drawn_and_sequence_is_a_table():
     assert "<svg" in flow_html
     assert "June" in flow_html
     assert "July" in flow_html
+    assert "August" in flow_html
+    assert "yes" in flow_html
     assert "flowchart" not in flow_html
     assert "-->" not in flow_html
     assert "<pre>" not in flow_html
 
     sequence_html = _html(MERMAID_SEQUENCE)
-    assert "<table>" in sequence_html
-    assert "<svg" not in sequence_html
+    assert "<svg" in sequence_html
+    assert "<table>" not in sequence_html
     assert "<pre>" not in sequence_html
     assert "sequenceDiagram" not in sequence_html
     assert "->>" not in sequence_html
     assert "Alice" in sequence_html
+    assert "Bob" in sequence_html
     assert "Hello there" in sequence_html
 
 

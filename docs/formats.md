@@ -36,6 +36,8 @@ PDF uses WeasyPrint because it runs in the slim image without Chromium. Browser 
 
 `markdown`, `pdf`, `docx`, and `xlsx` use a content prompt and `===FILE: content.md===`. Writing rules stay. Visual HTML rules do not apply.
 
+Diagrams: `` ```mermaid `` flowchart/graph and sequenceDiagram are drawn as pictures; other Mermaid types show as code. `` ```flow `` and `` ```sequence `` also work.
+
 PDF, DOCX, and XLSX store the rendered file and `content.md`. `edit` loads `content.md` as the base file.
 
 ## Safety

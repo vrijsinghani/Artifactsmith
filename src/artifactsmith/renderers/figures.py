@@ -14,7 +14,9 @@ from html import unescape
 from artifactsmith.layout.chart import ChartSpec, aria_label, chart_svg, parse_chart
 from artifactsmith.layout.chart_scale import bare_years, format_value
 from artifactsmith.layout.diagram import Drawn, read_fence
-from artifactsmith.layout.diagram_parse import KINDS, fallback_steps
+from artifactsmith.layout.diagram_draw import draw_diagram
+from artifactsmith.layout.diagram_parse import KINDS, Flow, Sequence, fallback_steps
+from artifactsmith.layout.mermaid import parse as parse_mermaid
 
 from .md_parse import Block
 
@@ -63,15 +65,10 @@ _BODY_MERMAID = re.compile(
     re.I,
 )
 _NOT_FLOW = re.compile(
-    r"^(?:sequenceDiagram|classDiagram|stateDiagram(?:-v2)?|erDiagram|gantt|pie|journey|gitGraph|mindmap)\b",
+    r"^(?:classDiagram|stateDiagram(?:-v2)?|erDiagram|gantt|pie|journey|gitGraph|mindmap)\b",
     re.I,
 )
-_LABELED_EDGE = re.compile(r"^(?P<src>.+?)\s+--\s+(?P<label>.+?)\s+-->\s+(?P<dst>.+)$")
-_EDGE = re.compile(
-    r"^(?P<src>.+?)\s*(?P<arrow>-\.->|==>|-->|->>|---|->)\s*(?:\|(?P<label>[^|]*)\|\s*)?(?P<dst>.+?)\s*$"
-)
 _ARROW_SRC = re.compile(r"-{1,3}\.?-{0,2}>{1,2}|==>|→|⇒")
-_NODE = re.compile(r"^(?P<id>[A-Za-z_][\w-]*)\s*(?P<rest>\S.*)?$")
 _NUMBER = re.compile(r"^[+-]?\d[\d,]*(?:\.\d+)?%?$")
 
 
@@ -158,13 +155,36 @@ def _xychart_block(content: str) -> Block | None:
 def _flow_blocks(content: str) -> list[Block] | None:
     if any(_NOT_FLOW.match(line.strip()) for line in content.splitlines()):
         return None
-    info, body = _flow_source(content)
-    if not body.strip():
+    model = parse_mermaid(content)
+    if not isinstance(model, (Flow, Sequence)):
         return None
-    drawn = read_fence(info, body)
-    if drawn is None or drawn.svg is None:
+    kind = "sequence" if isinstance(model, Sequence) else "flow"
+    svg = draw_diagram(kind, model)
+    if not svg:
         return None
-    return _diagram_blocks(drawn, body)
+    return _diagram_blocks(Drawn(kind, svg, _model_steps(model)), content)
+
+
+def _model_steps(model: Flow | Sequence) -> tuple[str, ...]:
+    """Readable rows for the spreadsheet. The picture is the SVG."""
+    if isinstance(model, Sequence):
+        lines: list[str] = []
+        for step in model.steps:
+            if step.kind == "msg":
+                text = f"{step.src} to {step.dst}"
+                if step.label:
+                    text = f"{text}: {step.label}"
+                lines.append(text)
+            elif step.label:
+                lines.append(step.label)
+        return tuple(lines)
+    lines = []
+    for edge in model.edges:
+        text = f"{edge.src} to {edge.dst}"
+        if edge.label:
+            text = f"{text}: {edge.label}"
+        lines.append(text)
+    return tuple(lines)
 
 
 def _chart_figure(spec: ChartSpec) -> Block:
@@ -389,94 +409,6 @@ def _extract_xychart(content: str) -> tuple[str, str, list[str], list[list[str]]
     body_lines = [" | ".join(headers)]
     body_lines.extend(" | ".join(row) for row in rows)
     return info, "\n".join(body_lines), headers, rows
-
-
-def _flow_source(content: str) -> tuple[str, str]:
-    direction = "TB"
-    for raw in content.splitlines():
-        match = re.match(r"(?:flowchart|graph)\s+(TB|TD|BT|LR|RL)\b", raw.strip(), re.I)
-        if match:
-            direction = "LR" if match.group(1).upper() in {"LR", "RL"} else "TB"
-            break
-    lines: list[str] = []
-    for raw in content.splitlines():
-        text = raw.strip().rstrip(";")
-        if not text or text.startswith("%%") or _DIRECTIVE.match(text):
-            continue
-        edge = _convert_edge(text)
-        if edge:
-            lines.append(edge)
-        if len(lines) >= 48:
-            break
-    return f"flow {direction}", "\n".join(lines)
-
-
-def _convert_edge(text: str) -> str:
-    labeled = _LABELED_EDGE.match(text)
-    if labeled:
-        src = _node_label(labeled.group("src"))
-        dst = _node_label(labeled.group("dst"))
-        if src and dst:
-            return _edge_line(src, dst, labeled.group("label") or "", dashed=False)
-    match = _EDGE.match(text)
-    if match is None:
-        return ""
-    src = _node_label(match.group("src"))
-    dst = _node_label(match.group("dst"))
-    if not src or not dst:
-        return ""
-    dashed = match.group("arrow") in {"-.->", "---"}
-    return _edge_line(src, dst, match.group("label") or "", dashed=dashed)
-
-
-def _edge_line(src: str, dst: str, label: str, *, dashed: bool) -> str:
-    arrow = "-->" if dashed else "->"
-    line = f"{src} {arrow} {dst}"
-    safe = " ".join(label.replace(":", " ").replace("->", " ").split())[:80]
-    if safe:
-        line += f" : {safe}"
-    return line
-
-
-def _node_label(token: str) -> str | None:
-    text = token.strip().strip(";").strip()
-    text = re.sub(r":::[\w-]+$", "", text).strip()
-    if not text:
-        return None
-    match = _NODE.match(text)
-    if match is None:
-        return None
-    ident = match.group("id")
-    rest = (match.group("rest") or "").strip()
-    if not rest:
-        return ident[:60]
-    shape, label = _unwrap(rest)
-    label = label.strip().strip("\"'").strip()
-    label = " ".join(label.replace("->", " ").replace(":", " ").split())
-    if not label:
-        label = ident
-    shown = label[:60]
-    if shape == "diamond":
-        return "{" + shown + "}"
-    if shape == "pill":
-        return "(" + shown + ")"
-    return shown
-
-
-def _unwrap(rest: str) -> tuple[str, str]:
-    pairs = (
-        ("{{", "}}", "box"),
-        ("((", "))", "pill"),
-        ("[[", "]]", "box"),
-        ("[(", ")]", "box"),
-        ("{", "}", "diamond"),
-        ("(", ")", "pill"),
-        ("[", "]", "box"),
-    )
-    for start, end, shape in pairs:
-        if rest.startswith(start) and rest.endswith(end) and len(rest) >= len(start) + len(end):
-            return shape, rest[len(start) : len(rest) - len(end)]
-    return "box", rest
 
 
 def _axis_labels(text: str) -> tuple[str, list[str]]:
