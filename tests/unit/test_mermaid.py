@@ -220,6 +220,42 @@ flowchart TD
     assert "href" not in drawn.lower()
 
 
+def test_long_labels_draw_and_a_megabyte_line_returns_immediately():
+    node = "Step " + "x" * 72
+    edge = "y" * 100
+    assert len(node) == 77 and len(edge) == 100
+    source = f'flowchart TD\nA["{node}"] -->|{edge}| B["Done"]\n'
+    model = parse(source)
+    assert isinstance(model, Flow)
+    assert model.nodes[0].name == node
+    assert model.edges[0].label == edge
+    html = _svg("```mermaid\n" + source + "```\n")
+    assert "<svg" in html and '<pre class="asl-code">' not in html
+    assert node[:24] in html and edge[:24] in html
+    clipped = parse('flowchart TD\nA["' + ("L" * 250) + '"] --> B[Ok]\n')
+    assert isinstance(clipped, Flow)
+    assert clipped.nodes[0].name.endswith("…") and len(clipped.nodes[0].name) == 200
+
+    huge = "flowchart TD " + ("A --> B " * 200_000)
+    assert len(huge) >= 1_000_000
+    started = time.perf_counter()
+    assert parse(huge) is None
+    assert time.perf_counter() - started < 0.5
+
+
+def test_a_later_label_replaces_a_bare_id_and_crossed_messages_draw():
+    model = parse('flowchart TD\nA --> B\nA["Start here"]\n')
+    assert isinstance(model, Flow)
+    assert model.nodes[0].name == "Start here"
+    assert model.nodes[0].shape == "box"
+    assert model.edges[0].src == "Start here"
+    kept = parse('flowchart TD\nA["Keep"] --> B\nA["Other"]\n')
+    assert isinstance(kept, Flow) and kept.nodes[0].name == "Keep"
+    seq = parse("sequenceDiagram\nA -x B: Stop\nB --x A: Halt\n")
+    assert isinstance(seq, Sequence)
+    assert [(step.label, step.dashed) for step in seq.steps] == [("Stop", False), ("Halt", True)]
+
+
 def test_pdf_docx_and_xlsx_use_labels_not_raw_mermaid():
     body = "# Handoff\n\n" + _QUOTED + "\n" + _SEQUENCE
     pdf = get_renderer("pdf").render(title="Handoff", body=body).files["document.pdf"]

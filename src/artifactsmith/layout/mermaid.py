@@ -15,7 +15,10 @@ _MAX_NODES = 24
 _MAX_EDGES = 48
 _MAX_ACTORS = 8
 _MAX_STEPS = 40
-_MAX_LABEL = 60
+_MAX_LABEL = 200
+_MAX_CHARS = 20_000
+_MAX_LINE = 4_000
+_MAX_TOKENS = 200
 
 _FLOW_HEAD = re.compile(r"^(?:flowchart|graph)(?:\s+(TD|TB|BT|LR|RL))?\b", re.I)
 _SEQ_HEAD = re.compile(r"^sequenceDiagram\b", re.I)
@@ -26,23 +29,31 @@ _PART = re.compile(r"^(?:participant|actor)\s+(\S+?)(?:\s+as\s+(.+))?$", re.I)
 _NOTE = re.compile(r"^note\s+(?:over|(?:left|right)\s+of)\s+([^:]+):\s*(.*)$", re.I)
 _DIV = re.compile(r"^(?:loop|alt|else|opt|par)(?:\s+.*)?$", re.I)
 _DIR_LINE = re.compile(r"^direction\s+(TD|TB|BT|LR|RL)\b", re.I)
+_IDENT = re.compile(r"[A-Za-z0-9_]+")
 _ARROWS: tuple[tuple[str, bool], ...] = (
     ("-->>", True),
     ("-->", True),
     ("--)", True),
+    ("--x", True),
     ("->>", False),
     ("->", False),
+    ("-x", False),
     ("-)", False),
 )
 
 
 class _Over(Exception):
-    """A node, edge, actor, step, or label passed the existing cap."""
+    """A node, edge, actor, or step passed the existing cap."""
 
 
 def parse(content: str) -> Flow | Sequence | None:
     """A flow or sequence, or None when the fence should stay as it is today."""
-    lines = _logical_lines(content or "")
+    text = content or ""
+    if len(text) > _MAX_CHARS:
+        return None
+    lines = _logical_lines(text)
+    if any(len(line) > _MAX_LINE for line in lines):
+        return None
     found = _header(lines)
     if found is None:
         return None
@@ -110,6 +121,7 @@ class _FlowBuild:
         self.order: list[FlowNode] = []
         self.names: set[str] = set()
         self.edges: list[FlowEdge] = []
+        self.bare: dict[str, bool] = {}
 
     def statement(self, line: str) -> None:
         tokens = _flow_tokens(line)
@@ -152,31 +164,51 @@ class _FlowBuild:
                     self._edge(src, dst, label, dashed)
 
     def _node(self, ident: str, label: str, shape: str) -> str:
+        shown = _clip(label or ident)
+        explicit = shown != ident or shape != "box"
         found = self.nodes.get(ident)
         if found is not None:
+            if self.bare.get(ident) and explicit:
+                self._rename(ident, found, shown, shape)
             return found.name
-        shown = label or ident
-        if len(shown) > _MAX_LABEL:
-            raise _Over()
-        name = shown
-        while name in self.names:
-            name += "\u200b"
+        name = self._fresh(shown)
         if len(self.order) >= _MAX_NODES:
             raise _Over()
         node = FlowNode(name, shape, False)
         self.names.add(name)
         self.nodes[ident] = node
+        self.bare[ident] = not explicit
         self.order.append(node)
         return name
 
+    def _rename(self, ident: str, found: FlowNode, shown: str, shape: str) -> None:
+        old = found.name
+        self.names.discard(old)
+        name = self._fresh(shown)
+        self.names.add(name)
+        found.name = name
+        found.shape = shape
+        self.bare[ident] = False
+        if name == old:
+            return
+        for edge in self.edges:
+            if edge.src == old:
+                edge.src = name
+            if edge.dst == old:
+                edge.dst = name
+
+    def _fresh(self, shown: str) -> str:
+        name = shown
+        while name in self.names:
+            name += "\u200b"
+        return name
+
     def _edge(self, src: str, dst: str, label: str, dashed: bool) -> None:
-        if len(label) > _MAX_LABEL:
-            raise _Over()
         if len(self.edges) >= _MAX_EDGES:
             raise _Over()
         if src not in self.nodes or dst not in self.nodes:
             return
-        self.edges.append(FlowEdge(self.nodes[src].name, self.nodes[dst].name, label, dashed))
+        self.edges.append(FlowEdge(self.nodes[src].name, self.nodes[dst].name, _clip(label), dashed))
 
 
 def _sequence(lines: list[str], start: int, trailing: str) -> Sequence | None:
@@ -233,8 +265,8 @@ class _SeqBuild:
         found = self.alias.get(key)
         if found is not None:
             return found
-        shown = _label(label) if label is not None else _label(key)
-        if not shown or len(shown) > _MAX_LABEL:
+        shown = _clip(_label(label) if label is not None else _label(key))
+        if not shown:
             raise _Over()
         name = shown
         while name in self.names:
@@ -252,10 +284,7 @@ class _SeqBuild:
         self.steps.append(step)
 
     def _fit(self, raw: str) -> str:
-        text = _label(raw)
-        if len(text) > _MAX_LABEL:
-            raise _Over()
-        return text
+        return _clip(_label(raw))
 
 
 def _message(text: str) -> tuple[str, str, str, bool] | None:
@@ -303,7 +332,8 @@ def _flow_tokens(line: str) -> list[tuple[str, str | bool, str, str] | str]:
         if i >= size:
             break
         if line[i] == "&":
-            tokens.append("&")
+            if not _push(tokens, "&"):
+                return []
             i += 1
             continue
         if line[i] in "-=":
@@ -311,48 +341,53 @@ def _flow_tokens(line: str) -> list[tuple[str, str | bool, str, str] | str]:
             if arrow is None:
                 return []
             dashed, label, i = arrow
-            tokens.append(("edge", dashed, label, ""))
+            if not _push(tokens, ("edge", dashed, label, "")):
+                return []
             continue
         node = _flow_node(line, i)
         if node is None:
             return []
         ident, label, shape, i = node
-        tokens.append(("node", ident, label, shape))
+        if not _push(tokens, ("node", ident, label, shape)):
+            return []
     return tokens
 
 
+def _push(tokens: list[tuple[str, str | bool, str, str] | str], item: tuple[str, str | bool, str, str] | str) -> bool:
+    tokens.append(item)
+    return len(tokens) <= _MAX_TOKENS
+
+
 def _flow_arrow(line: str, i: int) -> tuple[bool, str, int] | None:
-    rest = line[i:]
-    if rest.startswith("-.->"):
+    if line.startswith("-.->", i):
         label, nxt = _bar_label(line, i + 4)
         return True, label, nxt
-    if rest.startswith("-."):
-        end = rest.find(".->", 2)
+    if line.startswith("-.", i):
+        end = line.find(".->", i + 2)
         if end < 0:
             return None
-        label = _label(rest[2:end])
-        nxt = i + end + 3
-        extra, nxt = _bar_label(line, nxt)
+        label = _label(line[i + 2 : end])
+        extra, nxt = _bar_label(line, end + 3)
         return True, extra or label, nxt
-    if rest.startswith("==>"):
+    if line.startswith("==>", i):
         label, nxt = _bar_label(line, i + 3)
         return False, label, nxt
-    if rest.startswith("=="):
-        end = rest.find("==>", 2)
+    if line.startswith("==", i):
+        end = line.find("==>", i + 2)
         if end < 0:
             return None
-        return False, _label(rest[2:end]), i + end + 3
-    if rest.startswith("-->"):
+        return False, _label(line[i + 2 : end]), end + 3
+    if line.startswith("-->", i):
         label, nxt = _bar_label(line, i + 3)
         return False, label, nxt
-    if rest.startswith("---"):
+    if line.startswith("---", i):
         label, nxt = _bar_label(line, i + 3)
         return False, label, nxt
-    if rest.startswith("--"):
-        end = rest.find("-->", 2)
+    if line.startswith("--", i):
+        end = line.find("-->", i + 2)
         if end < 0:
             return None
-        return False, _label(rest[2:end]), i + end + 3
+        return False, _label(line[i + 2 : end]), end + 3
     return None
 
 
@@ -381,7 +416,7 @@ def _bar_label(line: str, i: int) -> tuple[str, int]:
 
 
 def _flow_node(line: str, i: int) -> tuple[str, str, str, int] | None:
-    match = re.match(r"[A-Za-z0-9_]+", line[i:])
+    match = _IDENT.match(line, i)
     if match is None:
         return None
     ident = match.group(0)
@@ -473,6 +508,12 @@ def _bracket(line: str, i: int) -> tuple[str, int] | None:
                 return line[i + 1 : j], j + 1
         j += 1
     return None
+
+
+def _clip(text: str) -> str:
+    if len(text) <= _MAX_LABEL:
+        return text
+    return text[: _MAX_LABEL - 1].rstrip() + "…"
 
 
 def _label(raw: str) -> str:
