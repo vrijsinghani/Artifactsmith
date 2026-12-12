@@ -62,3 +62,8 @@ House text and code fonts (src/artifactsmith/fonts/):
    Copyright 2020-2024 The Atkinson Hyperlegible Mono Project Authors. Licensed under the SIL Open
    Font License 1.1 (copy in licenses/OFL-atkinson-hyperlegible-mono.txt). The file in this repo is
    the Latin variable subset from @fontsource-variable/atkinson-hyperlegible-mono 5.3.1.
+
+10. Newsreader, from https://github.com/productiontype/Newsreader
+    Copyright 2020 The Newsreader Project Authors. Licensed under the SIL Open Font License 1.1
+    (copy in licenses/OFL-newsreader.txt). The files in this repo are the Latin variable subsets
+    (upright and italic) used by the editorial style.

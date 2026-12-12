@@ -284,26 +284,26 @@ PDF goes through WeasyPrint, which needs Pango and Cairo. The Docker image does 
 
 `create` also takes `mode`: `full` (default, `AM_BUILD_MODE`) has the model write HTML. `fast` has the model write Markdown and the server render that style. `fast` is a first HTML build only. Edits and other formats stay on the full path. `AM_FAST_STYLES` (empty by default) lists styles whose omitted `mode` is `fast`; an explicit `mode` still wins. A complete HTML document in the source, or a request to publish that HTML as-is, stays on `full` when `mode` is omitted. Mentioning HTML beside "unchanged" does not.
 
-- `house`: today's quiet page — white, one accent, boldness in one place.
-- `bold`: dark navy-to-violet hero, huge white headline, saturated cards and chips.
+- `house`: white page, Public Sans for text, Atkinson Hyperlegible Mono for code, and one teal accent. A key phrase is underlined.
+- `bold`: white page. The headline sits on a solid dark blue band. Stat tiles are solid colors. Corners are 6px.
 
-![Desktop and phone preview of the bold HTML style: a dark gradient hero with a huge headline, then colored step cards](docs/images/style-bold.png)
+![Desktop and phone preview of the bold HTML style: a white page, a solid dark blue title band, and solid stat tiles](docs/images/style-bold.png)
 
-- `editorial`: magazine feature — off-white paper, large serif headline, thin rules, one deep red accent.
+- `editorial`: paper page, a Newsreader headline, one rule under the title, and one deep red accent.
 
-![Desktop and phone preview of the editorial HTML style: a large serif headline, a red-ruled lead, and two columns](docs/images/style-editorial.png)
+![Desktop and phone preview of the editorial HTML style: a Newsreader headline, one rule under the title, and a red accent](docs/images/style-editorial.png)
 
-- `playful`: cream page, candy-colored rounded cards, thick outlines and offset shadows.
+- `playful`: cream page. Cards in coral, sunflower, mint, sky, and lilac, with a 2px outline and an 8px corner.
 
-![Desktop and phone preview of the playful HTML style: a coral rounded banner, googly-eye accents, and mint chat cards](docs/images/style-playful.png)
+![Desktop and phone preview of the playful HTML style: a cream page, outlined cards, and an 8px corner](docs/images/style-playful.png)
 
-- `terminal`: dark mode, monospace, neon green and cyan, sections as fake terminal windows.
+- `terminal`: dark page, Atkinson Hyperlegible Mono, a cyan accent, and 1px borders. A dollar sign only on a command line.
 
-![Desktop and phone preview of the terminal HTML style: a green shell-prompt headline and dark windows with three title-bar dots](docs/images/style-terminal.png)
+![Desktop and phone preview of the terminal HTML style: a dark page, monospace text, a cyan accent, and 1px borders](docs/images/style-terminal.png)
 
-- `swiss`: white grid, huge black grotesque type, signal-orange only on numbers and rules.
+- `swiss`: white grid, a large Public Sans headline, one signal-red accent, and one 2px rule under the title.
 
-![Desktop and phone preview of the swiss HTML style: a huge black headline, an orange rule, and oversized orange numerals](docs/images/style-swiss.png)
+![Desktop and phone preview of the swiss HTML style: a large Public Sans headline, one rule under the title, and red figures](docs/images/style-swiss.png)
 
 ## MCP tools
 
