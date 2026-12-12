@@ -301,7 +301,7 @@ def _show_token(svc: Service, digest: str, nonce: str, *, verified: bool) -> HTM
 _HOME_FILE = "static/home.html"
 _HOME_CSP = (
     "default-src 'none'; script-src 'none'; style-src 'unsafe-inline'; "
-    "img-src data:; font-src data:; object-src 'none'; base-uri 'none'; form-action 'none'"
+    "img-src data:; font-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'"
 )
 
 

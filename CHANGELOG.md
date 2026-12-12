@@ -79,6 +79,7 @@ Version numbers follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html
 
 ### Changed
 
+- The landing page uses the house palette, Public Sans, and Atkinson Hyperlegible Mono (#120). Bold, editorial, playful, terminal, and swiss follow the same design rules (#121). Bold uses a solid dark band instead of a gradient hero. Terminal uses a muted dark page instead of neon green or fake windows. Editorial loads Newsreader (SIL OFL).
 - The edit patch call times out after `AM_EDIT_PATCH_TIMEOUT_S` seconds (default 45) and then falls back to a full rewrite.
 - `token perms` adds, removes, or lists permissions on an existing token (one audit line per change; the token value stays the same); over-long `summary` and `assumptions` are rejected when the call arrives; a job that fails because the artifact is being deleted clears its stored page.
 - HTML and Markdown render in-process; PDF, DOCX, and XLSX stay in a fresh killable child, and XLSX builds its Markdown parser once per file.
