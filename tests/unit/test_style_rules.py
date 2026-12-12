@@ -1,4 +1,4 @@
-"""House style rules. The other five styles keep their own palette."""
+"""Design rules for every style. Editorial and playful may use a warm palette."""
 
 from __future__ import annotations
 
@@ -7,19 +7,23 @@ import importlib.resources
 import re
 from pathlib import Path
 
+import pytest
 import tinycss2
 from starlette.testclient import TestClient
 
 from artifactsmith import builder
-from artifactsmith.fonts import ATKINSON, FONTS, font_bytes, inject_fonts
+from artifactsmith.fonts import ATKINSON, FONTS, NEWSREADER, font_bytes, inject_fonts
 from artifactsmith.layout.css import (
     GRAPHIC_PAIRS,
+    HAIRLINES,
+    SHARED_TEXT_PAIRS,
     UI_PAIRS,
     sheet_extra,
     stylesheet,
 )
 from artifactsmith.layout.model import CALL_LABELS
 from artifactsmith.layout.prompt import _EXAMPLE
+from artifactsmith.layout.render import render_layout
 from artifactsmith.markdown_view import markdown_share_html
 from artifactsmith.renderers.docx_renderer import DocxRenderer
 from artifactsmith.renderers.html_export import EXPORT_CSP
@@ -28,11 +32,17 @@ from artifactsmith.renderers.pdf import DenyAllURLFetcher, PdfRenderer
 from artifactsmith.renderers.xlsx import XlsxRenderer
 from artifactsmith.server import CSP, preview_app
 from artifactsmith.share_credit import CREDIT_TEXT
-from artifactsmith.styles import _QUALITY
+from artifactsmith.styles import _QUALITY, STYLES
 
 ROOT = Path(__file__).resolve().parents[2]
 SAMPLES = ROOT / "tests" / "fixtures" / "style_samples"
-CSS = stylesheet("house") + sheet_extra()
+
+
+def _css(style: str) -> str:
+    return stylesheet(style) + sheet_extra()
+
+
+CSS = _css("house")
 _MAIN_CSP = CSP.replace("font-src 'self' data:", "font-src data:", 1)
 _BANNED = (
     "Inter",
@@ -71,10 +81,10 @@ _SIDE_PROPS = frozenset(
 )
 
 
-def _pages() -> list[str]:
+def _pages(style: str = "house") -> list[str]:
     out: list[str] = []
     for path in sorted(SAMPLES.glob("*.md")):
-        page = markdown_share_html(path.read_bytes(), title=path.stem, style="house")
+        page = markdown_share_html(path.read_bytes(), title=path.stem, style=style)
         out.append(page.decode("utf-8"))
     assert len(out) == 4
     return out
@@ -148,21 +158,26 @@ def _value(decl: tinycss2.ast.Declaration) -> str:
     return tinycss2.serialize(decl.value).strip()
 
 
-def test_r1_no_pills_or_eyebrows() -> None:
-    for page in _pages():
+@pytest.mark.parametrize("style", STYLES)
+def test_r1_no_pills_or_eyebrows(style: str) -> None:
+    for page in _pages(style):
         assert "\u00b7" not in page
         assert not re.search(r'class="[^"]*\b(?:eyebrow|kicker|overline)\b', page)
-    assert "text-transform:uppercase" not in CSS.replace(" ", "")
+    compact = _css(style).replace(" ", "")
+    assert "text-transform:uppercase" not in compact
+    assert "border-radius:999px" not in compact
 
 
-def test_r2_emphasis_is_underline_and_mark() -> None:
-    strong = [decls for _media, selector, decls in _rules(CSS) if selector.replace(" ", "") == "strong"]
+@pytest.mark.parametrize("style", STYLES)
+def test_r2_emphasis_is_underline_and_mark(style: str) -> None:
+    css = _css(style)
+    strong = [decls for _media, selector, decls in _rules(css) if selector.replace(" ", "") == "strong"]
     assert strong
     text = "".join(f"{item.name}:{_value(item)};" for item in strong[0])
     assert "text-decoration:" in text
     assert "text-decoration-color:" in text
-    assert any(selector.replace(" ", "").startswith("mark") for _m, selector, _d in _rules(CSS))
-    for _media, selector, decls in _rules(CSS):
+    assert any(selector.replace(" ", "").startswith("mark") for _m, selector, _d in _rules(css))
+    for _media, selector, decls in _rules(css):
         if _element(_subjects(selector)[0]) != "strong" and "strong" not in _classes(_subjects(selector)[0]):
             continue
         names = {item.name for item in decls}
@@ -170,19 +185,33 @@ def test_r2_emphasis_is_underline_and_mark() -> None:
             assert "text-decoration" in names
 
 
-def test_r3_borders_are_thin_and_headings_have_no_rules() -> None:
-    for media, selector, decls in _rules(CSS):
+def _title_rule(selector: str, decl: tinycss2.ast.Declaration) -> bool:
+    """Editorial and swiss keep one rule under the title. It is at most 2px."""
+    if decl.name != "border-bottom":
+        return False
+    compounds = _subjects(selector)
+    if len(compounds) != 1 or _classes(compounds[0]) != {"asl-title"}:
+        return False
+    widths = _px(_value(decl))
+    return bool(widths) and max(widths) <= 2
+
+
+@pytest.mark.parametrize("style", STYLES)
+def test_r3_borders_are_thin_and_headings_have_no_rules(style: str) -> None:
+    for media, selector, decls in _rules(_css(style)):
         for decl in decls:
             if decl.name in _SIDE_PROPS or decl.name.endswith("-width") and "border" in decl.name:
                 widths = _px(_value(decl))
                 assert widths, decl.name
-                assert max(widths) <= 2, (selector, decl.name, _value(decl))
+                assert max(widths) <= 2, (style, selector, decl.name, _value(decl))
             if decl.name not in {"border-top", "border-bottom", "border-top-width", "border-bottom-width"}:
+                continue
+            if _title_rule(selector, decl):
                 continue
             for compound in _subjects(selector):
                 hit = _element(compound) in {"h1", "h2"} or _classes(compound) & _FORBIDDEN_BORDER
-                assert not hit, (selector, decl.name)
-        if media and "print" in media:
+                assert not hit, (style, selector, decl.name)
+        if style != "house" or (media and "print" in media):
             continue
         if selector.replace(" ", "") != ".asl-stat":
             continue
@@ -201,14 +230,21 @@ def test_r3_borders_are_thin_and_headings_have_no_rules() -> None:
                     assert _px(_value(decl)) == [1.0]
 
 
-def test_r4_fonts_are_the_house_pair() -> None:
-    blob = CSS + "\n" + builder.SYSTEM
+@pytest.mark.parametrize("style", STYLES)
+def test_r4_fonts_are_self_hosted(style: str) -> None:
+    css = _css(style)
+    blob = css + "\n" + builder.SYSTEM
     for name in _BANNED:
         assert re.search(rf"\b{re.escape(name)}\b", blob, re.I) is None
-    injected = inject_fonts(CSS.encode("utf-8") + b"<head></head>")
+    raw = css.encode("utf-8") + b"<head></head>"
+    injected = inject_fonts(raw)
+    if style == "bold":
+        assert injected == raw
+        return
     text = injected.decode("ascii")
     faces = text.count("@font-face{")
-    assert faces == 3
+    expected = {"house": 3, "editorial": 2, "playful": 2, "swiss": 2, "terminal": 1}
+    assert faces == expected[style]
     assert text.count("font-display:swap") == faces
     assert text.count('rel="preload" as="font" type="font/woff2"') == 1
     assert "crossorigin" in text
@@ -217,28 +253,44 @@ def test_r4_fonts_are_the_house_pair() -> None:
     assert all(item.startswith("/s/_fonts-assets/") for item in urls)
     assert "http" not in text
     assert "url(data:" not in text
-    assert "Public Sans" in builder.SYSTEM
-    assert ATKINSON in builder.SYSTEM
+    if style == "house":
+        assert "Public Sans" in builder.SYSTEM
+        assert ATKINSON in builder.SYSTEM
+    if style == "editorial":
+        assert NEWSREADER in css
+    if style in {"playful", "swiss"}:
+        assert "Public Sans" in css
+    if style == "terminal":
+        assert ATKINSON in css
 
 
-def test_r5_contrast_and_accent_hue() -> None:
+@pytest.mark.parametrize("style", STYLES)
+def test_r5_contrast_and_accent_hue(style: str) -> None:
     import colorsys
 
-    for fore, back in UI_PAIRS:
-        assert _contrast(fore, back) >= 3.0
-    for fore, back in GRAPHIC_PAIRS:
-        assert _contrast(fore, back) >= 3.0
-    red, green, blue = (int("0d5c75"[i : i + 2], 16) / 255 for i in (0, 2, 4))
+    for fore, back in UI_PAIRS[style]:
+        assert _contrast(fore, back) >= 3.0, (style, fore, back)
+    for fore, back in GRAPHIC_PAIRS[style]:
+        assert _contrast(fore, back) >= 3.0, (style, fore, back)
+    for fore, back in SHARED_TEXT_PAIRS:
+        assert _contrast(fore, back) >= 4.5, (style, fore, back)
+    cool = {"house": "0d5c75", "bold": "0d5c75", "terminal": "6cc3d9"}
+    if style not in cool:
+        return
+    red, green, blue = (int(cool[style][i : i + 2], 16) / 255 for i in (0, 2, 4))
     hue = colorsys.rgb_to_hls(red, green, blue)[0] * 360
     assert 170 <= hue <= 230
 
 
-def test_r6_no_glass_shadow_or_emoji() -> None:
-    compact = CSS.replace(" ", "")
+@pytest.mark.parametrize("style", STYLES)
+def test_r6_no_glass_shadow_or_emoji(style: str) -> None:
+    css = _css(style)
+    compact = css.replace(" ", "")
     assert "gradient(" not in compact
     assert "backdrop-filter" not in compact
     assert "blur(" not in compact
-    for _media, _selector, decls in _rules(CSS):
+    assert "rotate(" not in compact
+    for _media, _selector, decls in _rules(css):
         for decl in decls:
             if decl.name == "box-shadow":
                 assert _value(decl) == "none"
@@ -246,14 +298,16 @@ def test_r6_no_glass_shadow_or_emoji() -> None:
                 assert _px(_value(decl))
                 assert max(_px(_value(decl))) <= 8
     banned = re.compile("[\U0001f300-\U0001faff\u2728\u2b50]")
-    assert banned.search(CSS) is None
-    for page in _pages():
+    assert banned.search(css) is None
+    for page in _pages(style):
         assert banned.search(page) is None
 
 
-def test_r7_no_motion() -> None:
-    assert "prefers-reduced-motion" in CSS
-    for media, selector, decls in _rules(CSS):
+@pytest.mark.parametrize("style", STYLES)
+def test_r7_no_motion(style: str) -> None:
+    css = _css(style)
+    assert "prefers-reduced-motion" in css
+    for media, selector, decls in _rules(css):
         for decl in decls:
             if decl.name not in {"transition", "animation"}:
                 continue
@@ -261,18 +315,22 @@ def test_r7_no_motion() -> None:
             assert _value(decl) == "none", (selector, decl.name)
 
 
-def test_r8_no_decoration_numbering() -> None:
-    for page in _pages():
+@pytest.mark.parametrize("style", STYLES)
+def test_r8_no_decoration_numbering(style: str) -> None:
+    for page in _pages(style):
         assert 'class="sec"' not in page
         assert 'class="idx"' not in page
-    for _media, _selector, decls in _rules(CSS):
+        assert "sticker" not in page
+    for _media, _selector, decls in _rules(_css(style)):
         for decl in decls:
             if decl.name != "content":
                 continue
             value = _value(decl)
-            assert not re.search(r"[●•·\[\]$]", value), value
+            assert not re.search(r"[●•·\[\]$]", value), (style, value)
+    if style != "house":
+        return
     tops: list[str] = []
-    for media, selector, decls in _rules(CSS):
+    for media, selector, decls in _rules(_css(style)):
         if media and "print" in media:
             continue
         if selector.replace(" ", "") != ".asl-stat":
@@ -344,23 +402,77 @@ def test_r11_fonts_are_served_and_packaged() -> None:
         assert FONTS[0].served.encode() not in missed.content
     assert (ROOT / "licenses" / "OFL-public-sans.txt").is_file()
     assert (ROOT / "licenses" / "OFL-atkinson-hyperlegible-mono.txt").is_file()
+    assert (ROOT / "licenses" / "OFL-newsreader.txt").is_file()
+    assert "SIL Open Font License" in (ROOT / "licenses" / "OFL-newsreader.txt").read_text(encoding="utf-8")
     plain = b"<html><head></head><body><p>No bundled family here.</p></body></html>"
     assert inject_fonts(plain) is plain
 
 
-def test_r12_other_styles_keep_their_palette() -> None:
+def test_r12_styles_use_the_audited_palette() -> None:
     markers = {
-        "bold": "--accent:#5b2dbe",
+        "bold": "--accent:#0d5c75",
         "editorial": "--accent:#8f1d1d",
-        "playful": "--accent:#e85d4c",
-        "terminal": "--accent:#3dff9a",
-        "swiss": "--accent:#9a3412",
+        "playful": "--accent:#d9402e",
+        "terminal": "--accent:#6cc3d9",
+        "swiss": "--accent:#b3261e",
     }
     for name, marker in markers.items():
         css = stylesheet(name)
         assert marker in css
+        assert "linear-gradient" not in css
         assert len(css.encode()) < 8192
-    assert len(stylesheet("house").encode()) < 8192
+    house = stylesheet("house")
+    assert "--accent:#0d5c75" in house
+    assert "#12304a" not in house
+    assert len(house.encode()) < 8192
+
+
+def _norm(color: str) -> str:
+    raw = color.lower()
+    if len(raw) == 4:
+        return "#" + "".join(ch * 2 for ch in raw[1:])
+    return raw
+
+
+@pytest.mark.parametrize("style", STYLES)
+def test_every_declared_color_has_a_contrast_pair(style: str) -> None:
+    from artifactsmith.layout.css import BADGE_PAIRS, CONTRAST_PAIRS
+
+    found = {_norm(item) for item in re.findall(r"#[0-9a-fA-F]{3,8}\b", _css(style))}
+    covered: set[str] = set()
+    groups = [CONTRAST_PAIRS[style], UI_PAIRS[style], GRAPHIC_PAIRS[style], SHARED_TEXT_PAIRS]
+    if style == "house":
+        groups.append(BADGE_PAIRS)
+    for group in groups:
+        for fore, back in group:
+            covered.add(_norm(fore))
+            covered.add(_norm(back))
+    covered.update(_norm(item) for item in HAIRLINES[style])
+    assert found <= covered
+
+
+@pytest.mark.parametrize("style", STYLES)
+def test_samples_keep_links_charts_diagrams_tables_and_code(style: str) -> None:
+    report, flow, callout, dashboard = _pages(style)
+    assert "https://example.com/checklist" in report
+    assert "<table" in report
+    assert "asl-code" in report
+    if style == "terminal":
+        assert 'class="prompt">$ </span>' in report
+    else:
+        assert 'class="prompt"' not in report
+    assert "<svg" in flow
+    assert "Agent sends content" in flow
+    assert "asl-callout" in callout
+    assert "asl-quote" in callout
+    assert "asl-timeline" in callout
+    assert "asl-steps" in callout
+    assert "asl-chart" in dashboard
+    assert "asl-stat" in dashboard
+    image, notes = render_layout("# T\n\n![Mark](https://example.com/mark.png)\n", style=style, title="T")
+    assert notes == []
+    assert "asl-fig" in image
+    assert "https://example.com/mark.png" in image
 
 
 def _pdf_bytes(data: bytes) -> bytes:

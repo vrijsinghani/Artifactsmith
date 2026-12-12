@@ -841,7 +841,7 @@ async def font_asset_slash(_request: Request) -> Response:
 
 
 async def font_asset(request: Request) -> Response:
-    """One of the three house font files. Any other name is an empty 404."""
+    """One packaged font file. Any other name is an empty 404."""
     if request.url.query:
         return _font_miss()
     name = str(request.path_params.get("name", ""))

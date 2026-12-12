@@ -23,17 +23,98 @@ CONTRAST_PAIRS: dict[str, tuple[tuple[str, str], ...]] = {
         ("#5b6b7d", "#ffffff"),
     ),
     "bold": (
-        ("#1a1230", "#f7f5f2"),
-        ("#ffffff", "#1b1464"),
-        ("#ffffff", "#1d4ed8"),
-        ("#ffffff", "#047857"),
-        ("#ffffff", "#b45309"),
+        ("#0f1b2a", "#ffffff"),
+        ("#0f1b2a", "#f2f5f8"),
+        ("#3a4a5c", "#ffffff"),
+        ("#3a4a5c", "#f2f5f8"),
+        ("#0d5c75", "#ffffff"),
+        ("#0d5c75", "#f2f5f8"),
+        ("#17693f", "#ffffff"),
+        ("#a8201a", "#ffffff"),
+        ("#8a4b00", "#ffffff"),
+        ("#5b6b7d", "#ffffff"),
+        ("#ffffff", "#12304a"),
+        ("#d6e4f0", "#12304a"),
+        ("#e6edf3", "#12304a"),
+        ("#9fc2dd", "#12304a"),
+        ("#ffffff", "#1d4f91"),
+        ("#ffffff", "#17693f"),
+        ("#ffffff", "#8a4b00"),
+        ("#ffffff", "#a8201a"),
+        ("#ffffff", "#3a4a5c"),
+        ("#ffffff", "#0d5c75"),
+        ("#0f1b2a", "#ffffff"),
     ),
-    "editorial": (("#1a1a1a", "#faf7f2"), ("#3a3a3a", "#faf7f2"), ("#8f1d1d", "#faf7f2")),
-    "playful": (("#1f1300", "#fff8ee"), ("#1f1300", "#ffd0c8"), ("#1f1300", "#ffe08a"), ("#1f1300", "#c9f3df")),
-    "terminal": (("#d6ffe8", "#0d1110"), ("#8fd9b0", "#0d1110"), ("#3dff9a", "#0d1110")),
-    "swiss": (("#111111", "#ffffff"), ("#3f3f46", "#ffffff"), ("#9a3412", "#ffffff")),
+    "editorial": (
+        ("#1a1a1a", "#faf7f2"),
+        ("#1a1a1a", "#f3efe6"),
+        ("#3a3a3a", "#faf7f2"),
+        ("#3a3a3a", "#f3efe6"),
+        ("#8f1d1d", "#faf7f2"),
+        ("#8f1d1d", "#f3efe6"),
+        ("#0d6b3d", "#faf7f2"),
+        ("#0d6b3d", "#f3efe6"),
+        ("#5b6b7d", "#faf7f2"),
+        ("#6b5b4b", "#faf7f2"),
+    ),
+    "playful": (
+        ("#1f1300", "#fff8ee"),
+        ("#1f1300", "#ffd0c8"),
+        ("#1f1300", "#cfe4ff"),
+        ("#1f1300", "#ead7ff"),
+        ("#1f1300", "#ffe08a"),
+        ("#1f1300", "#c9f3df"),
+        ("#1f1300", "#ffffff"),
+        ("#1f1300", "#fff1d6"),
+        ("#3f2a12", "#fff8ee"),
+        ("#3f2a12", "#ffe08a"),
+        ("#7f1d1d", "#fff8ee"),
+        ("#7f1d1d", "#ffffff"),
+        ("#7f1d1d", "#ffe08a"),
+        ("#7f1d1d", "#ffd0c8"),
+        ("#fff8ee", "#1f1300"),
+        ("#ffe08a", "#1f1300"),
+        ("#0d6b3d", "#fff8ee"),
+        ("#b42318", "#fff8ee"),
+        ("#5b6b7d", "#fff8ee"),
+    ),
+    "terminal": (
+        ("#e6edf3", "#0f1720"),
+        ("#e6edf3", "#17212c"),
+        ("#9fb0c0", "#0f1720"),
+        ("#9fb0c0", "#17212c"),
+        ("#6cc3d9", "#0f1720"),
+        ("#6cc3d9", "#17212c"),
+        ("#7fd49a", "#0f1720"),
+        ("#7fd49a", "#17212c"),
+        ("#ff9a92", "#0f1720"),
+        ("#ff9a92", "#17212c"),
+        ("#f0c36a", "#0f1720"),
+        ("#f0c36a", "#17212c"),
+    ),
+    "swiss": (
+        ("#111111", "#ffffff"),
+        ("#111111", "#fafafa"),
+        ("#3f3f46", "#ffffff"),
+        ("#3f3f46", "#fafafa"),
+        ("#b3261e", "#ffffff"),
+        ("#b3261e", "#fafafa"),
+        ("#0d6b3d", "#ffffff"),
+        ("#b42318", "#ffffff"),
+        ("#5b6b7d", "#ffffff"),
+        ("#52525b", "#ffffff"),
+    ),
 }
+# Badge tones in the shared sheet. Every style includes these rules.
+SHARED_TEXT_PAIRS: tuple[tuple[str, str], ...] = (
+    ("#0d6b3d", "#e7f6ee"),
+    ("#7a4e00", "#fff6e5"),
+    ("#b42318", "#fdecea"),
+    ("#0b5cab", "#e8f1fb"),
+    ("#5b21b6", "#f3e8ff"),
+    ("#3f3f46", "#f4f4f5"),
+    ("#000000", "#ffffff"),
+)
 BADGE_PAIRS: tuple[tuple[str, str], ...] = (
     ("#17693f", "#e4f3ea"),
     ("#7a4300", "#fbefd9"),
@@ -42,20 +123,96 @@ BADGE_PAIRS: tuple[tuple[str, str], ...] = (
     ("#34478a", "#e9edf7"),
     ("#38485a", "#eceff3"),
 )
-# 3:1 UI boundaries and chart graphics. The hairline (#d3dbe4 on white) is decorative and exempt.
-UI_PAIRS: tuple[tuple[str, str], ...] = (
-    ("#0d5c75", "#ffffff"),
-    ("#69788a", "#ffffff"),
-    ("#69788a", "#f2f5f8"),
-)
-GRAPHIC_PAIRS: tuple[tuple[str, str], ...] = (
-    ("#0d5c75", "#ffffff"),
-    ("#4a6fa5", "#ffffff"),
-    ("#b36b00", "#ffffff"),
-    ("#3f7d58", "#ffffff"),
-    ("#6b7a8d", "#ffffff"),
-    ("#a8201a", "#ffffff"),
-)
+# 3:1 UI boundaries. Hairlines in HAIRLINES are decorative separators and exempt.
+UI_PAIRS: dict[str, tuple[tuple[str, str], ...]] = {
+    "house": (
+        ("#0d5c75", "#ffffff"),
+        ("#69788a", "#ffffff"),
+        ("#69788a", "#f2f5f8"),
+    ),
+    "bold": (
+        ("#0d5c75", "#ffffff"),
+        ("#69788a", "#ffffff"),
+        ("#69788a", "#f2f5f8"),
+        ("#ffffff", "#12304a"),
+        ("#d6e4f0", "#12304a"),
+    ),
+    "editorial": (
+        ("#8f1d1d", "#faf7f2"),
+        ("#3a3a3a", "#faf7f2"),
+        ("#6b5b4b", "#faf7f2"),
+    ),
+    "playful": (
+        ("#1f1300", "#fff8ee"),
+        ("#1f1300", "#ffffff"),
+        ("#d9402e", "#fff8ee"),
+    ),
+    "terminal": (
+        ("#6b7f93", "#0f1720"),
+        ("#6cc3d9", "#0f1720"),
+    ),
+    "swiss": (
+        ("#71717a", "#ffffff"),
+        ("#b3261e", "#ffffff"),
+        ("#111111", "#ffffff"),
+    ),
+}
+GRAPHIC_PAIRS: dict[str, tuple[tuple[str, str], ...]] = {
+    "house": (
+        ("#0d5c75", "#ffffff"),
+        ("#4a6fa5", "#ffffff"),
+        ("#b36b00", "#ffffff"),
+        ("#3f7d58", "#ffffff"),
+        ("#6b7a8d", "#ffffff"),
+        ("#a8201a", "#ffffff"),
+    ),
+    "bold": (
+        ("#0d5c75", "#ffffff"),
+        ("#4a6fa5", "#ffffff"),
+        ("#b36b00", "#ffffff"),
+        ("#17693f", "#ffffff"),
+        ("#3a4a5c", "#ffffff"),
+        ("#a8201a", "#ffffff"),
+    ),
+    "editorial": (
+        ("#1a1a1a", "#faf7f2"),
+        ("#8f1d1d", "#faf7f2"),
+        ("#3a3a3a", "#faf7f2"),
+        ("#6b5b4b", "#faf7f2"),
+    ),
+    "playful": (
+        ("#d9402e", "#fff8ee"),
+        ("#a86f00", "#fff8ee"),
+        ("#0d6b3d", "#fff8ee"),
+        ("#0b5cab", "#fff8ee"),
+        ("#6d28d9", "#fff8ee"),
+        ("#b45309", "#fff8ee"),
+    ),
+    "terminal": (
+        ("#6cc3d9", "#0f1720"),
+        ("#8aa4d6", "#0f1720"),
+        ("#7fd49a", "#0f1720"),
+        ("#f0c36a", "#0f1720"),
+        ("#ff9a92", "#0f1720"),
+        ("#9fb0c0", "#0f1720"),
+    ),
+    "swiss": (
+        ("#b3261e", "#ffffff"),
+        ("#52525b", "#ffffff"),
+        ("#71717a", "#ffffff"),
+        ("#111111", "#ffffff"),
+        ("#3f3f46", "#ffffff"),
+    ),
+}
+# Decorative separators. They are not text and not a UI boundary that must hit 3:1.
+HAIRLINES: dict[str, frozenset[str]] = {
+    "house": frozenset({"#d3dbe4"}),
+    "bold": frozenset({"#d3dbe4"}),
+    "editorial": frozenset({"#d9d2c5"}),
+    "playful": frozenset(),
+    "terminal": frozenset(),
+    "swiss": frozenset({"#e4e4e7"}),
+}
 
 _PALETTES: dict[str, dict[str, str]] = {
     "house": {
@@ -79,21 +236,23 @@ _PALETTES: dict[str, dict[str, str]] = {
         "c5": "#a8201a",
     },
     "bold": {
-        "bg": "#f7f5f2",
-        "ink": "#1a1230",
-        "muted": "#3b3550",
-        "accent": "#5b2dbe",
-        "surface": "#efeafc",
-        "line": "#ddd6ee",
-        "pos": "#047857",
-        "neg": "#b42318",
-        "font": '"Segoe UI", system-ui, sans-serif',
-        "c0": "#1d4ed8",
-        "c1": "#6d28d9",
-        "c2": "#b45309",
-        "c3": "#047857",
-        "c4": "#be185d",
-        "c5": "#0f766e",
+        "bg": "#ffffff",
+        "ink": "#0f1b2a",
+        "muted": "#3a4a5c",
+        "accent": "#0d5c75",
+        "surface": "#f2f5f8",
+        "line": "#d3dbe4",
+        "edge": "#69788a",
+        "pos": "#17693f",
+        "neg": "#a8201a",
+        "warn": "#8a4b00",
+        "font": '"Segoe UI", Arial, "Helvetica Neue", sans-serif',
+        "c0": "#0d5c75",
+        "c1": "#4a6fa5",
+        "c2": "#b36b00",
+        "c3": "#17693f",
+        "c4": "#3a4a5c",
+        "c5": "#a8201a",
     },
     "editorial": {
         "bg": "#faf7f2",
@@ -102,9 +261,10 @@ _PALETTES: dict[str, dict[str, str]] = {
         "accent": "#8f1d1d",
         "surface": "#f3efe6",
         "line": "#d9d2c5",
+        "edge": "#3a3a3a",
         "pos": "#0d6b3d",
         "neg": "#8f1d1d",
-        "font": 'Georgia, "Iowan Old Style", "Palatino Linotype", Palatino, serif',
+        "font": '"Newsreader", "Iowan Old Style", Palatino, "Palatino Linotype", serif',
         "c0": "#1a1a1a",
         "c1": "#8f1d1d",
         "c2": "#3a3a3a",
@@ -116,51 +276,55 @@ _PALETTES: dict[str, dict[str, str]] = {
         "bg": "#fff8ee",
         "ink": "#1f1300",
         "muted": "#3f2a12",
-        "accent": "#e85d4c",
+        "accent": "#d9402e",
         "surface": "#fff1d6",
         "line": "#1f1300",
+        "edge": "#1f1300",
         "pos": "#0d6b3d",
         "neg": "#b42318",
-        "font": '"Avenir Next", "Segoe UI", system-ui, sans-serif',
-        "c0": "#e85d4c",
-        "c1": "#e0a100",
+        "font": '"Public Sans", Arial, "Helvetica Neue", sans-serif',
+        "c0": "#d9402e",
+        "c1": "#a86f00",
         "c2": "#0d6b3d",
         "c3": "#0b5cab",
         "c4": "#6d28d9",
         "c5": "#b45309",
     },
     "terminal": {
-        "bg": "#0d1110",
-        "ink": "#d6ffe8",
-        "muted": "#8fd9b0",
-        "accent": "#3dff9a",
-        "surface": "#14211b",
-        "line": "#1f3d30",
-        "pos": "#3dff9a",
-        "neg": "#ff6b6b",
-        "font": 'ui-monospace, "Cascadia Code", "SFMono-Regular", Menlo, Consolas, monospace',
-        "c0": "#3dff9a",
-        "c1": "#7ee7ff",
-        "c2": "#d6ff4a",
-        "c3": "#ffb020",
-        "c4": "#ff6b6b",
-        "c5": "#c4b5fd",
+        "bg": "#0f1720",
+        "ink": "#e6edf3",
+        "muted": "#9fb0c0",
+        "accent": "#6cc3d9",
+        "surface": "#17212c",
+        "line": "#6b7f93",
+        "edge": "#6b7f93",
+        "pos": "#7fd49a",
+        "neg": "#ff9a92",
+        "warn": "#f0c36a",
+        "font": '"Atkinson Hyperlegible Mono", ui-monospace, Menlo, Consolas, monospace',
+        "c0": "#6cc3d9",
+        "c1": "#8aa4d6",
+        "c2": "#7fd49a",
+        "c3": "#f0c36a",
+        "c4": "#ff9a92",
+        "c5": "#9fb0c0",
     },
     "swiss": {
         "bg": "#ffffff",
         "ink": "#111111",
         "muted": "#3f3f46",
-        "accent": "#9a3412",
+        "accent": "#b3261e",
         "surface": "#fafafa",
         "line": "#e4e4e7",
+        "edge": "#71717a",
         "pos": "#0d6b3d",
         "neg": "#b42318",
-        "font": "Helvetica, Arial, sans-serif",
-        "c0": "#9a3412",
+        "font": '"Public Sans", Arial, "Helvetica Neue", sans-serif',
+        "c0": "#b3261e",
         "c1": "#52525b",
-        "c2": "#a1a1aa",
+        "c2": "#71717a",
         "c3": "#111111",
-        "c4": "#9a3412",
+        "c4": "#b3261e",
         "c5": "#3f3f46",
     },
 }
@@ -317,91 +481,108 @@ table{font-variant-numeric:tabular-nums}
 .asl-code{background:#eef2f6;border-radius:6px}
 .asl-code code{font-family:"Atkinson Hyperlegible Mono",ui-monospace,Menlo,Consolas,monospace;font-size:.92rem}
 """,
-    # One line, and the flex-item dots omit display (flex already blockifies
-    # them), so box-sizing:border-box on .asl-code stays under 8192 bytes.
-    "bold": """.asl-badge{border-radius:999px}.asl-title{background:linear-gradient(135deg,#1b1464,#5b2dbe);color:#fff;margin:0 auto 1.25rem;padding:2rem 1.25rem}.asl-hero{background:#1d4ed8;color:#fff;border-left:0;border-radius:12px}.asl-hero a{color:#fff}.asl-title h1{font-size:2.7rem}.asl-title .dek,.asl-title a{color:#e0e7ff}.asl-badge{background:#fff;color:#1a1230}.asl-stat{background:#1d4ed8;color:#fff;border-radius:14px}.asl-stat .label,.asl-stat .note{color:#f8fafc}.asl-stat.tone-green{background:#047857}.asl-stat.tone-amber{background:#b45309}.asl-stat.tone-violet,.asl-stat.tone-accent{background:#6d28d9}.asl-stat.tone-red{background:#b42318}.asl-callout{color:#fff;border-radius:12px;padding:1rem}.asl-callout.note{background:#1d4ed8}.asl-callout.warn{background:#b45309}.asl-callout.success{background:#047857}.asl-callout.danger{background:#b42318}.asl-table th{background:#1e1b4b;color:#fff}.asl-code{background:#1e1b4b;color:#e0e7ff;border-radius:12px}.asl-code .lang{color:#c4b5fd}.asl-hero-band{background:#1b1464;color:#fff;border-radius:16px;padding:1rem;margin:0 0 1.2rem}.asl-hero-band .asl-hero,.asl-hero-band .asl-callout{background:none;border:0;margin:0 0 .75rem;padding:0}.asl-hero-band a{color:#fff}.asl-risks{list-style:none;padding:0;display:grid;gap:.65rem}.asl-risks li{margin:0;padding:.7rem .85rem;border-radius:12px;color:#fff}.asl-risks .risk-title{display:block;margin:0 0 .2rem}.asl-risks .tone-red{background:#b42318}.asl-risks .tone-amber{background:#b45309}.asl-risks .tone-green{background:#047857}.asl-risks .tone-blue{background:#1d4ed8}.panel .dots{display:flex;gap:.3rem;margin:0 0 .5rem}.panel .dots span{width:.5rem;height:.5rem;border-radius:9px;background:#c4b5fd}.asl-quote{background:#5b2dbe;color:#fff;padding:1rem 1.2rem;border-radius:12px}.asl-section.variant-card{background:#fff;padding:1rem}""",
+    # Newlines are stripped in stylesheet(), so this stays under the 8192-byte cap.
+    "bold": """
+strong{font-weight:700;text-decoration:underline;text-decoration-color:var(--accent);text-underline-offset:.18em}
+mark{background:var(--surface);border-radius:3px;padding:0 .15em}
+.asl-title,.asl-hero-band,.asl-code,.asl-quote,.asl-table th{background:#12304a;color:#fff}
+.asl-title{margin:0 auto 1.25rem;padding:2rem 1.25rem}
+.asl-title h1{font-size:2.7rem}
+.asl-title .dek,.asl-title a,.asl-hero-band a,.asl-code a,.asl-quote a{color:#d6e4f0}
+.asl-title strong,.asl-hero-band strong,.asl-code strong,.asl-stat strong,.asl-callout strong,.asl-quote strong{text-decoration-color:#fff}
+.asl-hero-band{border-radius:6px;padding:1rem;margin:0 0 1.2rem}
+.asl-hero-band .asl-hero,.asl-hero-band .asl-callout{background:none;border:0;margin:0 0 .75rem;padding:0}
+.asl-code,.asl-quote,.asl-stat,.asl-callout,.asl-risks li{border-radius:6px}
+.asl-code{color:#e6edf3}
+.asl-code .lang{color:#9fc2dd}
+.asl-quote{padding:1rem 1.2rem}
+.asl-callout{color:#fff;padding:1rem}
+.asl-callout a,.asl-stat a{color:#fff}
+.asl-callout.note{background:#0d5c75}
+.asl-stat{background:#1d4f91;color:#fff}
+.asl-stat .label,.asl-stat .note{color:#fff}
+.asl-stat.tone-green,.asl-risks .tone-green,.asl-callout.success{background:#17693f}
+.asl-stat.tone-amber,.asl-risks .tone-amber,.asl-callout.warn{background:#8a4b00}
+.asl-stat.tone-red,.asl-risks .tone-red,.asl-callout.danger{background:#a8201a}
+.asl-stat.tone-violet,.asl-stat.tone-accent,.asl-stat.tone-gray{background:#3a4a5c}
+.asl-risks{list-style:none;padding:0;display:grid;gap:.65rem}
+.asl-risks li{margin:0;padding:.7rem .85rem;color:#fff}
+.asl-risks .risk-title{display:block;margin:0 0 .2rem}
+.asl-risks .tone-blue{background:#1d4f91}
+.asl-section.variant-card{background:#fff;border-radius:6px;padding:1rem}
+""",
     "editorial": """
-.asl-badge{border-radius:999px}
+strong{font-weight:700;text-decoration:underline;text-decoration-color:var(--accent);text-decoration-thickness:.12em;text-underline-offset:.18em}mark{background:var(--surface);color:var(--ink);border-radius:3px;padding:0 .15em}
+.asl-badge{border-radius:4px}
+.asl-title{border-bottom:1px solid var(--ink);padding-bottom:.75rem}
 .asl-title h1{font-size:3rem;font-weight:500;letter-spacing:-0.02em}
-.asl-hero{background:transparent;border:0;border-top:1px solid var(--accent);border-bottom:1px solid var(--accent);border-radius:0;padding:.8rem 0;font-style:italic}
+.asl-hero{background:transparent;border:0;border-radius:0;padding:.8rem 0;font-style:italic}
 .asl-title.variant-split{display:grid;grid-template-columns:1.5fr .8fr;gap:1.5rem;align-items:end}
-.asl-section h2{font-variant:small-caps;letter-spacing:.06em;font-size:1rem;border-top:1px solid var(--ink);padding-top:.45rem}
+.asl-section h2{font-variant:small-caps;letter-spacing:.06em;font-size:1rem;padding-top:.45rem}
 .asl-stat{padding:0}
 .asl-stat .value{font-size:clamp(1.15rem,5.2vw,2.5rem);font-weight:500}
-.asl-callout{font-style:italic;border-top:1px solid var(--accent);border-bottom:1px solid var(--accent);background:transparent}
+.asl-callout{font-style:italic;background:transparent}
 .asl-quote{font-size:1.6rem;font-style:italic;margin-left:0}
 .asl-table th{background:transparent;border-bottom:1px solid var(--ink)}
 .asl-code{background:transparent;border:1px solid var(--line)}
 p.drop{display:flow-root}
 p.drop::first-letter{float:left;font-size:3.1rem;line-height:.8;padding-right:.35rem;color:var(--accent);font-weight:500}
-.sec{color:var(--accent);margin-right:.45rem;letter-spacing:.08em;font-variant:small-caps}
 .asl-quote.pull{font-size:1.65rem;margin:1.1rem 0 1.3rem}
 """,
     "playful": """
-.asl-badge{border-radius:999px}
+strong{font-weight:700;text-decoration:underline;text-decoration-color:var(--accent);text-decoration-thickness:.12em;text-underline-offset:.18em}mark{background:var(--surface);color:var(--ink);border-radius:3px;padding:0 .15em}
+.tone-accent{background:var(--surface);color:var(--ink)}
 a{color:#7f1d1d}
 .asl-code a{color:#ffe08a}
-.asl-title h1{font-size:2.5rem;background:#ffe08a;display:inline-block;padding:.15rem .6rem;border:3px solid #1f1300;border-radius:14px;box-shadow:4px 4px 0 #1f1300}
-.asl-hero{background:#fff;border:3px solid #1f1300;border-left:3px solid #1f1300;border-radius:14px;box-shadow:4px 4px 0 #1f1300}
-.asl-hero.sticker{transform:rotate(-0.5deg)}
-.asl-section.sticker h2{display:inline-block;background:#ffe08a;border:3px solid #1f1300;border-radius:12px;padding:.1rem .5rem;box-shadow:3px 3px 0 #1f1300}
-.asl-stat{background:#ffd0c8;border:3px solid #1f1300;border-radius:16px;box-shadow:4px 4px 0 #1f1300}
+.asl-title h1{font-size:2.5rem;background:#ffe08a;display:inline-block;max-width:100%;box-sizing:border-box;padding:.15rem .45rem;border:2px solid #1f1300;border-radius:8px}
+.asl-hero{background:#fff;border:2px solid #1f1300;border-radius:8px}
+.asl-stat{background:#ffd0c8;border:2px solid #1f1300;border-radius:8px}
 .asl-stat.tone-green{background:#c9f3df}
 .asl-stat.tone-blue{background:#cfe4ff}
 .asl-stat.tone-amber{background:#ffe08a}
 .asl-stat.tone-violet{background:#ead7ff}
 .asl-stat .label,.asl-stat .note,.asl-stat .value{color:#1f1300}
-.asl-callout{border:3px solid #1f1300;border-radius:14px;box-shadow:3px 3px 0 #1f1300;background:#fff}
-.asl-badge{border:2px solid #1f1300}
-.asl-table{border:3px solid #1f1300;border-radius:12px}
-.asl-table th{background:#ffe08a}
-.asl-code{background:#1f1300;color:#fff8ee;border-radius:14px}
+.asl-callout{border:2px solid #1f1300;border-radius:8px;background:#fff}
+.asl-badge{border:2px solid #1f1300;border-radius:8px}
+.asl-table{border:2px solid #1f1300;border-radius:8px}
+.asl-table th{background:#ffe08a;color:#1f1300}
+.asl-code{background:#1f1300;color:#fff8ee;border-radius:8px}
 .asl-code .lang{color:#ffe08a}
-.asl-quote{background:#fff;border:3px solid #1f1300;border-radius:16px;padding:.8rem 1rem;box-shadow:4px 4px 0 #1f1300}
-.asl-section.variant-card{border:3px solid #1f1300;border-radius:16px;padding:.8rem 1rem;box-shadow:4px 4px 0 #1f1300}
+.asl-quote{background:#fff;border:2px solid #1f1300;border-radius:8px;padding:.8rem 1rem}
+.asl-section.variant-card{border:2px solid #1f1300;border-radius:8px;padding:.8rem 1rem}
 """,
     "terminal": """
+strong{font-weight:700;text-decoration:underline;text-decoration-color:var(--accent);text-decoration-thickness:.12em;text-underline-offset:.18em}mark{background:var(--surface);color:var(--ink);border-radius:3px;padding:0 .15em}
 .asl-title h1{font-size:1.8rem}
-.asl-hero{background:var(--surface);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:6px}
 .prompt{color:var(--accent);font-weight:700;margin-right:.35rem}
-.asl-callout.term{border-left:4px solid var(--accent)}
-.asl-callout.term .asl-callout-label::before{content:"$ "}
-.asl-callout.term .asl-callout-label::after{content:none}
-ul.asl-list.log{list-style:none;padding-left:0}
-ul.asl-list.log>li::before{content:"$ ";color:var(--accent)}
-.asl-title h1::before{content:"$ "}
-.asl-section{border:1px solid var(--line);border-radius:8px;margin:1rem 0;overflow:hidden}
-.asl-section h2{background:#12211a;margin:0;padding:.45rem .75rem;font-size:1rem}
-.asl-section h2::before{content:"● ● ●  ";color:var(--muted);font-weight:400}
-.asl-section > *:not(h2){margin-left:.75rem;margin-right:.75rem}
-.asl-stat{background:var(--surface);border:1px solid var(--line);border-radius:6px}
+.asl-hero{background:var(--surface);border:1px solid var(--edge);border-radius:6px}
+.asl-stat{background:var(--surface);border:1px solid var(--edge);border-radius:6px}
 .asl-stat .value{color:var(--accent)}
-.asl-callout{border:1px solid var(--line);background:var(--surface);font-family:inherit}
-.asl-callout-label::before{content:"[";}
-.asl-callout-label::after{content:"]"}
-.asl-table th,.asl-table td{border-color:var(--line);font-variant-numeric:tabular-nums}
-.asl-code{background:#070b09;border:1px solid var(--line);color:var(--ink)}
-.asl-quote{border-left:3px solid var(--accent);padding-left:.8rem}
-.asl-badge{border-radius:4px;background:#14211b}
-.tone-green{background:#14211b;color:#3dff9a}
-.tone-amber{background:#14211b;color:#ffb020}
-.tone-red{background:#14211b;color:#ff8d8d}
-.tone-gray,.tone-blue,.tone-violet,.tone-accent{background:#14211b;color:var(--ink)}
+.asl-callout{border:1px solid var(--edge);background:var(--surface)}
+.asl-table th,.asl-table td{border-color:var(--edge);font-variant-numeric:tabular-nums}
+.asl-code{background:var(--surface);border:1px solid var(--edge);color:var(--ink);border-radius:6px}
+.asl-code .lang{color:var(--muted)}
+.asl-quote{border-left:1px solid var(--accent);padding-left:.8rem}
+.asl-badge{border-radius:4px;background:var(--surface);color:var(--ink)}
+.tone-green{background:var(--surface);color:var(--pos)}
+.tone-amber{background:var(--surface);color:var(--warn)}
+.tone-red{background:var(--surface);color:var(--neg)}
+.tone-gray,.tone-blue,.tone-violet,.tone-accent{background:var(--surface);color:var(--ink)}
 """,
     "swiss": """
+strong{font-weight:700;text-decoration:underline;text-decoration-color:var(--accent);text-decoration-thickness:.12em;text-underline-offset:.18em}mark{background:var(--surface);color:var(--ink);border-radius:3px;padding:0 .15em}
+.asl-title{border-bottom:2px solid var(--ink)}
 .asl-title h1{font-size:3.3rem;font-weight:800;letter-spacing:-0.035em;line-height:.95}
-.asl-hero{background:transparent;border:0;border-top:3px solid var(--accent);border-radius:0;padding:.6rem 0}
-.asl-hero.swiss{border-top:8px solid var(--accent)}
+.asl-hero{background:transparent;border:0;border-radius:0;padding:.6rem 0}
 .asl-hero.swiss p{font-size:1.55rem;font-weight:800;letter-spacing:-0.03em;max-width:28ch}
-.idx{color:var(--accent);font-size:1.8rem;font-weight:800;margin-right:.7rem}
-.asl-callout.swiss{border-top:8px solid var(--accent);font-weight:700}
+.asl-callout.swiss{font-weight:700}
 .asl-stat{padding:.2rem 0}
 .asl-stat .value{color:var(--accent);font-size:clamp(1.15rem,5.2vw,2.8rem);font-weight:800}
-.asl-section{border-top:1px solid #111;padding-top:.55rem}
-.asl-callout{border-top:3px solid var(--accent);background:transparent;padding:.55rem 0}
-.asl-table th,.asl-table td{background:transparent;border-bottom:1px solid #ccc}
+.asl-section{border-top:1px solid var(--ink);padding-top:.55rem}
+.asl-callout{background:transparent;padding:.55rem 0}
+.asl-table th,.asl-table td{background:transparent;border-bottom:1px solid var(--line)}
 .asl-quote{font-size:2rem;font-weight:700;margin:.5rem 0}
-.asl-code{border:1px solid #111;background:#fff}
+.asl-code{border:1px solid var(--ink);background:#fff;border-radius:0}
 .asl-badge{border-radius:0}
 """,
 }

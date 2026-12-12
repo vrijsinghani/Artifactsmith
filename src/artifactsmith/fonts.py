@@ -1,4 +1,4 @@
-"""Self-hosted house fonts. The three files are the Latin subsets named in the package."""
+"""Self-hosted fonts. The files are the Latin subsets named in the package."""
 
 from __future__ import annotations
 
@@ -15,6 +15,9 @@ _LATIN_RANGE = (
 
 PUBLIC_SANS = "Public Sans"
 ATKINSON = "Atkinson Hyperlegible Mono"
+NEWSREADER = "Newsreader"
+# PDF pages use the house pair. Editorial HTML loads Newsreader on its own.
+_PDF_FAMILIES = frozenset({PUBLIC_SANS, ATKINSON})
 _FONT_DIR = "fonts"
 _HEAD_END = re.compile(rb"</head>", re.I)
 
@@ -59,6 +62,20 @@ FONTS: tuple[FontFile, ...] = (
         ATKINSON,
         "normal",
         "atkinson-hyperlegible-mono",
+    ),
+    FontFile(
+        "newsreader-latin-wght-normal.woff2",
+        "62981321d9a3cc7a61a73792729043703fd6112da86e8ec848bb57f088578757",
+        NEWSREADER,
+        "normal",
+        "newsreader",
+    ),
+    FontFile(
+        "newsreader-latin-wght-italic.woff2",
+        "48bc8861b9b2ca9300747cad4fd6a3b4ac3028d364df00bd1b72097baa75e509",
+        NEWSREADER,
+        "italic",
+        "newsreader",
     ),
 )
 
@@ -105,6 +122,8 @@ def pdf_font_css() -> str:
     """
     parts: list[str] = []
     for item in FONTS:
+        if item.family not in _PDF_FAMILIES:
+            continue
         for weight in _PDF_WEIGHTS:
             parts.append(
                 "@font-face{"
@@ -113,6 +132,13 @@ def pdf_font_css() -> str:
                 "}"
             )
     return "".join(parts)
+
+
+def _family_file(family: str, style: str) -> FontFile:
+    for item in FONTS:
+        if item.family == family and item.style == style:
+            return item
+    raise RuntimeError(f"missing bundled font {family} {style}")
 
 
 def _face(item: FontFile) -> str:
@@ -137,23 +163,35 @@ def inject_fonts(html: bytes) -> bytes:
         return html
     want_sans = PUBLIC_SANS in text
     want_mono = ATKINSON in text
-    if not want_sans and not want_mono:
+    want_serif = NEWSREADER in text
+    if not want_sans and not want_mono and not want_serif:
         return html
     match = _HEAD_END.search(html)
     if match is None:
         return html
     faces: list[str] = []
-    preload = b""
+    preload_item: FontFile | None = None
     if want_sans:
-        upright = FONTS[0]
-        italic = FONTS[1]
+        upright = _family_file(PUBLIC_SANS, "normal")
         faces.append(_face(upright))
-        faces.append(_face(italic))
-        preload = (
-            f'<link rel="preload" as="font" type="font/woff2" href="/s/_fonts-assets/{upright.served}" crossorigin>'
-        ).encode("ascii")
+        faces.append(_face(_family_file(PUBLIC_SANS, "italic")))
+        preload_item = upright
+    if want_serif:
+        upright = _family_file(NEWSREADER, "normal")
+        faces.append(_face(upright))
+        faces.append(_face(_family_file(NEWSREADER, "italic")))
+        if preload_item is None:
+            preload_item = upright
     if want_mono:
-        faces.append(_face(FONTS[2]))
+        mono = _family_file(ATKINSON, "normal")
+        faces.append(_face(mono))
+        if preload_item is None:
+            preload_item = mono
+    if preload_item is None:
+        return html
+    preload = (
+        f'<link rel="preload" as="font" type="font/woff2" href="/s/_fonts-assets/{preload_item.served}" crossorigin>'
+    ).encode("ascii")
     block = preload + b"<style>" + "".join(faces).encode("ascii") + b"</style>"
     start = match.start()
     return html[:start] + block + html[start:]

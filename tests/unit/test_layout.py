@@ -75,7 +75,7 @@ def test_syntax_rules_stay_short():
     assert supports_effort("gpt-4o-mini") is False
     assert supports_effort("gpt-5-mini") is True
     bold = fast_system_prompt("bold")
-    assert "No emoji." not in bold
+    assert "No emoji." in bold
 
 
 def test_long_stat_value_splits_only_when_it_starts_with_an_amount():
@@ -277,14 +277,23 @@ def test_empty_layout_raises():
 
 
 def test_contrast_pairs_meet_aa():
-    for _style, pairs in CONTRAST_PAIRS.items():
+    from artifactsmith.layout.css import GRAPHIC_PAIRS, SHARED_TEXT_PAIRS, UI_PAIRS
+
+    for style, pairs in CONTRAST_PAIRS.items():
         for fore, back in pairs:
-            assert _contrast(fore, back) >= 4.5
-    for fore, back in BADGE_PAIRS:
-        assert _contrast(fore, back) >= 4.5
-    assert _contrast("#7f1d1d", "#fff8ee") >= 4.5
-    assert _contrast("#ffb020", "#14211b") >= 4.5
-    assert _contrast("#ff8d8d", "#14211b") >= 4.5
+            ratio = _contrast(fore, back)
+            assert ratio >= 4.5, (style, fore, back, ratio)
+    for fore, back in (*BADGE_PAIRS, *SHARED_TEXT_PAIRS):
+        ratio = _contrast(fore, back)
+        assert ratio >= 4.5, (fore, back, ratio)
+    for style, pairs in UI_PAIRS.items():
+        for fore, back in pairs:
+            ratio = _contrast(fore, back)
+            assert ratio >= 3.0, (style, fore, back, ratio)
+    for style, pairs in GRAPHIC_PAIRS.items():
+        for fore, back in pairs:
+            ratio = _contrast(fore, back)
+            assert ratio >= 3.0, (style, fore, back, ratio)
 
 
 def test_bracket_run_renders_quickly():
@@ -424,8 +433,9 @@ The second paragraph keeps the line length comfortable and gives the section two
     assert start < body.index("Rebate owed") < risks
     assert "asl-risks" in bold
     assert "tone-red" in bold and "tone-amber" in bold and "tone-green" in bold
-    assert 'class="asl-code panel"' in bold
-    assert 'class="dots"' in bold
+    assert "asl-code" in bold
+    assert 'class="dots"' not in bold
+    assert 'class="asl-code panel"' not in bold
     doc = sanitize_html_document(bold)
     assert "asl-hero-band" in doc and "asl-risks" in doc and "<script" not in doc.lower()
 
@@ -440,8 +450,7 @@ The second paragraph keeps the line length comfortable and gives the section two
     assert "real prose rather than a short label" in quote
     assert "rebate below is owed" not in quote
     assert "Hold the payout." not in quote
-    assert 'class="sec"' in editorial
-    assert "01" in editorial and "02" in editorial
+    assert 'class="sec"' not in editorial
     assert 'class="cols-2"' in editorial
     sheet = editorial.split("<style>", 1)[1].split("</style>", 1)[0]
     assert sheet.count("float:") == 1
@@ -456,16 +465,18 @@ The second paragraph keeps the line length comfortable and gives the section two
     assert 'class="sec"' not in house
 
     playful, _notes = render_layout(source, style="playful", title="Rebate")
-    assert "asl-hero sticker" in playful
-    assert "sticker" in playful.split("<section", 1)[1]
+    assert "sticker" not in playful
 
     terminal, _notes = render_layout(source, style="terminal", title="Rebate")
-    assert 'class="prompt"' in terminal
-    assert "asl-list log" in terminal
+    assert 'class="prompt"' not in terminal
+    assert "asl-list log" not in terminal
+    shell, _notes = render_layout("# T\n\n```bash\ncurl https://example.com\n```\n", style="terminal", title="T")
+    assert 'class="prompt">$ </span>' in shell
+    assert "$" not in shell.split("<h1>", 1)[1].split("</h1>", 1)[0]
 
     swiss, _notes = render_layout(source, style="swiss", title="Rebate")
     assert "asl-hero swiss" in swiss
-    assert 'class="idx"' in swiss
+    assert 'class="idx"' not in swiss
     for style in STYLES:
         assert len(stylesheet(style).encode()) < 8192
 
