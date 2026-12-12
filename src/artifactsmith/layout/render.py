@@ -228,12 +228,12 @@ def _section(blocks: list[Block], ctx: _Ctx) -> str:
     return f"<section{_classes(head, 'asl-section')}><h{level}>{heading}</h{level}>{body}</section>"
 
 
-def _numbered(html: str, ctx: _Ctx) -> str:
-    number = f"{ctx.section_index:02d}"
-    if ctx.style == "editorial":
-        return f'<span class="sec">{number}</span>{html}'
-    if ctx.style == "swiss":
-        return f'<span class="idx">{number}</span>{html}'
+def _numbered(html: str, _ctx: _Ctx) -> str:
+    """Leave the heading as written.
+
+    A timeline, a steps list, or an ordered list is a sequence and already
+    numbers itself. A 01 prefix on every heading is decoration.
+    """
     return html
 
 
@@ -313,16 +313,9 @@ def _render_kind(block: Block, ctx: _Ctx) -> str:
 
 def _hero(block: Block, ctx: _Ctx) -> str:
     names = ["asl-hero"]
-    if ctx.style == "playful":
-        names.append("sticker")
     if ctx.style == "swiss":
         names.append("swiss")
-    if ctx.style == "terminal":
-        names.append("term")
-    inner = block.html
-    if ctx.style == "terminal":
-        inner = f'<span class="prompt">$</span> {inner}'
-    return f'<div class="{" ".join(names)}"><p>{inner}</p></div>'
+    return f'<div class="{" ".join(names)}"><p>{block.html}</p></div>'
 
 
 def _is_item_list(block: Block) -> bool:
@@ -449,13 +442,16 @@ def _chart(block: Block, ctx: _Ctx) -> str:
     return f'<figure class="asl-chart">{svg}</figure>'
 
 
+_SHELL = frozenset({"bash", "sh", "shell", "zsh", "console"})
+
+
 def _code(block: Block, ctx: _Ctx) -> str:
     lang = block.attrs.get("lang") or ""
     lang_html = f'<span class="lang">{esc(lang)}</span>' if lang else ""
-    if ctx.style == "bold":
-        dots = '<span class="dots"><span></span><span></span><span></span></span>'
-        return f'<pre class="asl-code panel">{dots}{lang_html}<code>{esc(block.html)}</code></pre>'
-    return f'<pre class="asl-code">{lang_html}<code>{esc(block.html)}</code></pre>'
+    prompt = ""
+    if ctx.style == "terminal" and lang.lower() in _SHELL:
+        prompt = '<span class="prompt">$ </span>'
+    return f'<pre class="asl-code">{prompt}{lang_html}<code>{esc(block.html)}</code></pre>'
 
 
 def _raw_html(source: str, ctx: _Ctx) -> str:

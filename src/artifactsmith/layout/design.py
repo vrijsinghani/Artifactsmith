@@ -46,15 +46,6 @@ def design_page(style: str, lead: list[Block], sections: list[list[Block]]) -> t
                 lead = _insert_pull(lead, text)
         _apply_drop(lead, sections)
         return lead, sections
-    if style == "playful":
-        _tag_first(lead, {"hero", "callout"}, "sticker")
-        for section in sections:
-            _add_class(section[0], "sticker")
-        return lead, sections
-    if style == "terminal":
-        _tag_first(lead, {"callout"}, "term")
-        _tag_lists(lead, sections, "log")
-        return lead, sections
     if style == "swiss" and not any(block.kind == "hero" for block in lead):
         _tag_first(lead, {"callout"}, "swiss")
     return lead, sections
@@ -286,12 +277,6 @@ def _tag_first(blocks: list[Block], kinds: set[str], name: str) -> None:
         if block.kind in kinds:
             _add_class(block, name)
             return
-
-
-def _tag_lists(lead: list[Block], sections: list[list[Block]], name: str) -> None:
-    for block in _walk(lead, sections):
-        if block.kind == "list" and _items(block) is not None and not _wrapped_list(block):
-            _add_class(block, name)
 
 
 def _walk(lead: list[Block], sections: list[list[Block]]) -> list[Block]:

@@ -29,11 +29,11 @@ _WRITING = (
 )
 
 _PRESET_MARKERS = {
-    "bold": ("deep-navy-to-violet gradient hero", "pill badges", "Emoji may be used as visual icons"),
-    "editorial": ("magazine feature", "Georgia", "drop cap", "deep red", "No emoji"),
-    "playful": ("Cream background", "neo-brutalist", "coral, sunflower, mint", "Emoji may be used as visual icons"),
-    "terminal": ("Near-black", "monospace", "neon green", "shell prompt", "CSS gradients"),
-    "swiss": ("Helvetica", "signal-orange", "no rounded corners", "No emoji"),
+    "bold": ("solid #12304a", "No gradient", "window dots", "No emoji"),
+    "editorial": ("magazine feature", "Newsreader", "drop cap", "deep red", "No emoji"),
+    "playful": ("Cream background", "Outlines are 2px", "coral, sunflower, mint", "No emoji"),
+    "terminal": ("Dark background", "Atkinson Hyperlegible Mono", "cyan accent", "real command line", "No emoji"),
+    "swiss": ("Public Sans", "signal-red", "no rounded corners", "No emoji"),
 }
 
 _QUALITY = (
