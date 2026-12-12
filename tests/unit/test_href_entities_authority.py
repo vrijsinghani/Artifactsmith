@@ -74,11 +74,46 @@ _AUTHORITY_CONFUSION = [
 ]
 
 
+def _stream_payload(pdf: bytes, start: int) -> tuple[bytes, int] | None:
+    """Bytes between the EOL after ``stream`` and the EOL before ``endstream``.
+
+    The EOL before ``endstream`` is one CR, LF, or CRLF. A CR that is the last
+    byte of the compressed data stays in the payload.
+    """
+    if start >= 3 and pdf[start - 3 : start] == b"end":
+        return None
+    body = start + len(b"stream")
+    if pdf[body : body + 2] == b"\r\n":
+        body += 2
+    elif body < len(pdf) and pdf[body : body + 1] in (b"\n", b"\r"):
+        body += 1
+    else:
+        return None
+    end = pdf.find(b"endstream", body)
+    if end < 0:
+        return None
+    raw = pdf[body:end]
+    if raw.endswith(b"\r\n"):
+        raw = raw[:-2]
+    elif raw.endswith(b"\n") or raw.endswith(b"\r"):
+        raw = raw[:-1]
+    return raw, end + len(b"endstream")
+
+
 def _pdf_uris(pdf: bytes) -> list[str]:
     uris: list[str] = []
-    for m in re.finditer(rb"stream\r?\n(.*?)\r?\nendstream", pdf, re.S):
+    cursor = 0
+    while True:
+        start = pdf.find(b"stream", cursor)
+        if start < 0:
+            break
+        found = _stream_payload(pdf, start)
+        if found is None:
+            cursor = start + len(b"stream")
+            continue
+        raw, cursor = found
         try:
-            dec = zlib.decompress(m.group(1))
+            dec = zlib.decompress(raw)
         except zlib.error:
             continue
         for u in re.findall(rb"/URI\s*\((?:\\.|[^\\)])*\)", dec):

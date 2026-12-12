@@ -12,6 +12,7 @@ from dataclasses import dataclass, field
 
 from markdown_it.token import Token
 
+from ..fonts import pdf_font_css
 from .links import public_href_or_none
 from .md_parser import linkify_parser
 from .safety import URL_RE
@@ -293,14 +294,17 @@ def blocks_to_simple_html(title: str, blocks: list[Block]) -> str:
         '<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">',
         f"<title>{_esc_text(title)}</title>",
         "<style>",
-        "body{font-family:Helvetica,Arial,sans-serif;margin:2rem;max-width:48rem;",
-        "line-height:1.5;color:#111;background:#fff}",
-        "h1,h2,h3{color:#0b3d91}",
-        "pre{background:#f4f4f4;padding:0.75rem;white-space:pre-wrap;",
+        pdf_font_css(),
+        'body{font-family:"Public Sans",Arial,sans-serif;margin:2rem;max-width:48rem;',
+        "line-height:1.55;color:#111c26;background:#fff}",
+        "h1,h2,h3{color:#111c26}",
+        "a{color:#0d5c75}",
+        'pre,code{font-family:"Atkinson Hyperlegible Mono",ui-monospace,monospace}',
+        "pre{background:#eef2f6;padding:0.75rem;white-space:pre-wrap;",
         "overflow-wrap:anywhere;word-break:break-all}",
         "pre code{white-space:inherit;overflow-wrap:inherit;word-break:inherit}",
         "table{border-collapse:collapse;width:100%} th,td{border:1px solid #ccc;padding:0.4rem 0.6rem}",
-        "th{background:#e8eef8;text-align:left}",
+        "th{background:#f2f5f8;text-align:left}",
         "figure{margin:1rem 0} figure svg{max-width:100%;height:auto}",
         "</style></head><body>",
         f"<h1>{_esc_text(title)}</h1>",

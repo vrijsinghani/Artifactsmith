@@ -5,11 +5,22 @@ from __future__ import annotations
 # Text on its own background. Tests check these pairs for WCAG AA (4.5:1).
 CONTRAST_PAIRS: dict[str, tuple[tuple[str, str], ...]] = {
     "house": (
-        ("#1c1917", "#ffffff"),
-        ("#3f3f46", "#ffffff"),
-        ("#ffffff", "#0b5cab"),
-        ("#0d6b3d", "#ffffff"),
-        ("#b42318", "#ffffff"),
+        ("#111c26", "#ffffff"),
+        ("#111c26", "#f2f5f8"),
+        ("#46566a", "#ffffff"),
+        ("#46566a", "#f2f5f8"),
+        ("#0d5c75", "#ffffff"),
+        ("#0d5c75", "#f2f5f8"),
+        ("#0d5c75", "#e1f0f5"),
+        ("#111c26", "#e1f0f5"),
+        ("#ffffff", "#0d5c75"),
+        ("#17693f", "#ffffff"),
+        ("#17693f", "#f2f5f8"),
+        ("#b3261e", "#ffffff"),
+        ("#b3261e", "#f2f5f8"),
+        ("#8a4b00", "#ffffff"),
+        ("#111c26", "#eef2f6"),
+        ("#5b6b7d", "#ffffff"),
     ),
     "bold": (
         ("#1a1230", "#f7f5f2"),
@@ -24,31 +35,48 @@ CONTRAST_PAIRS: dict[str, tuple[tuple[str, str], ...]] = {
     "swiss": (("#111111", "#ffffff"), ("#3f3f46", "#ffffff"), ("#9a3412", "#ffffff")),
 }
 BADGE_PAIRS: tuple[tuple[str, str], ...] = (
-    ("#0d6b3d", "#e7f6ee"),
-    ("#7a4e00", "#fff6e5"),
-    ("#b42318", "#fdecea"),
-    ("#0b5cab", "#e8f1fb"),
-    ("#5b21b6", "#f3e8ff"),
-    ("#3f3f46", "#f4f4f5"),
+    ("#17693f", "#e4f3ea"),
+    ("#7a4300", "#fbefd9"),
+    ("#a8201a", "#fbe7e5"),
+    ("#0d5c75", "#e1f0f5"),
+    ("#34478a", "#e9edf7"),
+    ("#38485a", "#eceff3"),
+)
+# 3:1 UI boundaries and chart graphics. The hairline (#d3dbe4 on white) is decorative and exempt.
+UI_PAIRS: tuple[tuple[str, str], ...] = (
+    ("#0d5c75", "#ffffff"),
+    ("#69788a", "#ffffff"),
+    ("#69788a", "#f2f5f8"),
+)
+GRAPHIC_PAIRS: tuple[tuple[str, str], ...] = (
+    ("#0d5c75", "#ffffff"),
+    ("#4a6fa5", "#ffffff"),
+    ("#b36b00", "#ffffff"),
+    ("#3f7d58", "#ffffff"),
+    ("#6b7a8d", "#ffffff"),
+    ("#a8201a", "#ffffff"),
 )
 
 _PALETTES: dict[str, dict[str, str]] = {
     "house": {
         "bg": "#ffffff",
-        "ink": "#1c1917",
-        "muted": "#3f3f46",
-        "accent": "#0b5cab",
-        "surface": "#f3f6fb",
-        "line": "#d5deea",
-        "pos": "#0d6b3d",
-        "neg": "#b42318",
-        "font": '"Segoe UI", system-ui, sans-serif',
-        "c0": "#0b5cab",
-        "c1": "#0d6b3d",
-        "c2": "#b45309",
-        "c3": "#6d28d9",
-        "c4": "#0f766e",
-        "c5": "#9a3412",
+        "ink": "#111c26",
+        "muted": "#46566a",
+        "accent": "#0d5c75",
+        "surface": "#f2f5f8",
+        "tint": "#e1f0f5",
+        "line": "#d3dbe4",
+        "edge": "#69788a",
+        "pos": "#17693f",
+        "neg": "#b3261e",
+        "warn": "#8a4b00",
+        "font": '"Public Sans", Arial, "Helvetica Neue", sans-serif',
+        "c0": "#0d5c75",
+        "c1": "#4a6fa5",
+        "c2": "#b36b00",
+        "c3": "#3f7d58",
+        "c4": "#6b7a8d",
+        "c5": "#a8201a",
     },
     "bold": {
         "bg": "#f7f5f2",
@@ -150,7 +178,7 @@ h3{font-size:1.15rem}
 a{color:var(--accent)}
 img{max-width:100%;height:auto}
 .asl-title .dek{margin:.35rem 0 0;color:var(--muted);max-width:62ch}
-.asl-hero{margin:0 0 1.25rem;padding:1rem 1.15rem;background:var(--surface);border-left:4px solid var(--accent);border-radius:10px}
+.asl-hero{margin:0 0 1.25rem;padding:1rem 1.15rem;background:var(--surface)}
 .asl-hero p{margin:0;font-size:1.15rem;line-height:1.45;max-width:62ch}
 .asl-callout.verdict{font-size:1.08rem}
 .asl-callout.verdict p{max-width:62ch}
@@ -177,7 +205,7 @@ caption{caption-side:top;text-align:left;font-weight:600;padding:0 0 .35rem}
 .neg{color:var(--neg)}
 td .sub,th .sub{display:block;font-size:.82em;color:var(--muted);font-weight:400}
 tfoot td,tfoot th{font-weight:700;border-top:2px solid var(--ink)}
-.asl-badge{display:inline-block;padding:.05rem .45rem;border-radius:999px;font-size:.82rem;font-weight:600;background:var(--surface);color:var(--ink)}
+.asl-badge{display:inline-block;padding:.05rem .45rem;border-radius:4px;font-size:.82rem;font-weight:600;background:var(--surface);color:var(--ink)}
 .tone-green{background:#e7f6ee;color:#0d6b3d}
 .tone-amber{background:#fff6e5;color:#7a4e00}
 .tone-red{background:#fdecea;color:#b42318}
@@ -189,7 +217,7 @@ tfoot td,tfoot th{font-weight:700;border-top:2px solid var(--ink)}
 .asl-kv .kv dt{margin:0;font-size:.78rem;color:var(--muted)}
 .asl-kv .kv dd{margin:.12rem 0 0;font-weight:600}
 .asl-timeline,.asl-steps{margin:1rem 0;padding:0}
-.asl-timeline{list-style:none;border-left:3px solid var(--accent)}
+.asl-timeline{list-style:none;border-left:2px solid var(--accent)}
 .asl-timeline li{padding:0 0 .9rem 1rem}
 .asl-timeline .when{margin:0;font-weight:700}
 .asl-timeline .what{margin:.1rem 0 0}
@@ -254,27 +282,46 @@ _TAIL = """
 
 _EXTRAS: dict[str, str] = {
     "house": """
-.asl-title h1{border-bottom:4px solid var(--accent);padding-bottom:.25rem}
+body{font-size:1.0625rem;line-height:1.55}
+h1{font-size:2.25rem;line-height:1.1}
+h2{font-size:1.35rem;margin-top:2rem;font-weight:650;letter-spacing:-0.012em}
+a{text-decoration:underline}
+strong{font-weight:700;text-decoration:underline;text-decoration-color:var(--accent);text-decoration-thickness:.12em;text-underline-offset:.18em}
+mark{background:var(--tint);border-radius:3px;padding:0 .15em}
+.asl-hero{background:var(--tint);border-radius:6px}
 .asl-title.variant-band{background:var(--surface);margin:0 auto 1.25rem;padding:1.5rem 1.25rem}
-.asl-section.variant-card{border:1px solid var(--line);border-radius:10px;padding:.9rem 1rem}
-.asl-section h2{border-bottom:2px solid var(--accent);padding-bottom:.15rem}
-.asl-stat{background:var(--surface);border:1px solid var(--line);border-radius:10px}
-.asl-stat .value{color:var(--accent)}
-.asl-stat.tone-green .value{color:#0d6b3d}
-.asl-stat.tone-red .value{color:#b42318}
-.asl-callout{background:var(--surface);border-left:4px solid var(--accent);border-radius:8px}
-.asl-callout.warn{border-left-color:#b45309}
-.asl-callout.success{border-left-color:#0d6b3d}
-.asl-callout.danger{border-left-color:#b42318}
-.asl-table th{background:var(--surface)}
+.asl-section.variant-card{border:1px solid var(--line);border-radius:6px;padding:.9rem 1rem}
+.asl-callout{background:var(--tint);border-radius:6px}
+.asl-callout.warn{background:#fbefd9}
+.asl-callout.success{background:#e4f3ea}
+.asl-callout.danger{background:#fbe7e5}
+.asl-callout-label{font-size:1em;font-weight:700}
+.asl-quote{font-size:1.3rem;margin-left:1rem}
+.asl-quote+p{color:var(--muted)}
+.asl-timeline{border-left-color:var(--edge)}
+.asl-stat{border-top:1px solid var(--edge)}
+.asl-stat[class*=tone-]{background:none;color:inherit}
+.asl-stat .value{color:var(--ink)}
+.asl-stat.emph .value{color:var(--accent)}
+.asl-stat.tone-green .value{color:var(--pos)}
+.asl-stat.tone-red .value{color:var(--neg)}
+table{font-variant-numeric:tabular-nums}
+.asl-table th{background:var(--surface);border-bottom:2px solid var(--ink)}
 .asl-table.variant-striped tbody tr:nth-child(even){background:var(--surface)}
-.asl-code{background:#f4f4f5;border-radius:8px}
-.asl-quote{border-left:4px solid var(--accent);padding:.2rem 0 .2rem 1rem}
+.tone-green{background:#e4f3ea;color:#17693f}
+.tone-amber{background:#fbefd9;color:#7a4300}
+.tone-red{background:#fbe7e5;color:#a8201a}
+.tone-blue,.tone-accent{background:var(--tint);color:var(--accent)}
+.tone-violet{background:#e9edf7;color:#34478a}
+.tone-gray{background:#eceff3;color:#38485a}
+.asl-code{background:#eef2f6;border-radius:6px}
+.asl-code code{font-family:"Atkinson Hyperlegible Mono",ui-monospace,Menlo,Consolas,monospace;font-size:.92rem}
 """,
     # One line, and the flex-item dots omit display (flex already blockifies
     # them), so box-sizing:border-box on .asl-code stays under 8192 bytes.
-    "bold": """.asl-title{background:linear-gradient(135deg,#1b1464,#5b2dbe);color:#fff;margin:0 auto 1.25rem;padding:2rem 1.25rem}.asl-hero{background:#1d4ed8;color:#fff;border-left:0;border-radius:12px}.asl-hero a{color:#fff}.asl-title h1{font-size:2.7rem}.asl-title .dek,.asl-title a{color:#e0e7ff}.asl-badge{background:#fff;color:#1a1230}.asl-stat{background:#1d4ed8;color:#fff;border-radius:14px}.asl-stat .label,.asl-stat .note{color:#f8fafc}.asl-stat.tone-green{background:#047857}.asl-stat.tone-amber{background:#b45309}.asl-stat.tone-violet,.asl-stat.tone-accent{background:#6d28d9}.asl-stat.tone-red{background:#b42318}.asl-callout{color:#fff;border-radius:12px;padding:1rem}.asl-callout.note{background:#1d4ed8}.asl-callout.warn{background:#b45309}.asl-callout.success{background:#047857}.asl-callout.danger{background:#b42318}.asl-table th{background:#1e1b4b;color:#fff}.asl-code{background:#1e1b4b;color:#e0e7ff;border-radius:12px}.asl-code .lang{color:#c4b5fd}.asl-hero-band{background:#1b1464;color:#fff;border-radius:16px;padding:1rem;margin:0 0 1.2rem}.asl-hero-band .asl-hero,.asl-hero-band .asl-callout{background:none;border:0;margin:0 0 .75rem;padding:0}.asl-hero-band a{color:#fff}.asl-risks{list-style:none;padding:0;display:grid;gap:.65rem}.asl-risks li{margin:0;padding:.7rem .85rem;border-radius:12px;color:#fff}.asl-risks .risk-title{display:block;margin:0 0 .2rem}.asl-risks .tone-red{background:#b42318}.asl-risks .tone-amber{background:#b45309}.asl-risks .tone-green{background:#047857}.asl-risks .tone-blue{background:#1d4ed8}.panel .dots{display:flex;gap:.3rem;margin:0 0 .5rem}.panel .dots span{width:.5rem;height:.5rem;border-radius:9px;background:#c4b5fd}.asl-quote{background:#5b2dbe;color:#fff;padding:1rem 1.2rem;border-radius:12px}.asl-section.variant-card{background:#fff;padding:1rem}""",
+    "bold": """.asl-badge{border-radius:999px}.asl-title{background:linear-gradient(135deg,#1b1464,#5b2dbe);color:#fff;margin:0 auto 1.25rem;padding:2rem 1.25rem}.asl-hero{background:#1d4ed8;color:#fff;border-left:0;border-radius:12px}.asl-hero a{color:#fff}.asl-title h1{font-size:2.7rem}.asl-title .dek,.asl-title a{color:#e0e7ff}.asl-badge{background:#fff;color:#1a1230}.asl-stat{background:#1d4ed8;color:#fff;border-radius:14px}.asl-stat .label,.asl-stat .note{color:#f8fafc}.asl-stat.tone-green{background:#047857}.asl-stat.tone-amber{background:#b45309}.asl-stat.tone-violet,.asl-stat.tone-accent{background:#6d28d9}.asl-stat.tone-red{background:#b42318}.asl-callout{color:#fff;border-radius:12px;padding:1rem}.asl-callout.note{background:#1d4ed8}.asl-callout.warn{background:#b45309}.asl-callout.success{background:#047857}.asl-callout.danger{background:#b42318}.asl-table th{background:#1e1b4b;color:#fff}.asl-code{background:#1e1b4b;color:#e0e7ff;border-radius:12px}.asl-code .lang{color:#c4b5fd}.asl-hero-band{background:#1b1464;color:#fff;border-radius:16px;padding:1rem;margin:0 0 1.2rem}.asl-hero-band .asl-hero,.asl-hero-band .asl-callout{background:none;border:0;margin:0 0 .75rem;padding:0}.asl-hero-band a{color:#fff}.asl-risks{list-style:none;padding:0;display:grid;gap:.65rem}.asl-risks li{margin:0;padding:.7rem .85rem;border-radius:12px;color:#fff}.asl-risks .risk-title{display:block;margin:0 0 .2rem}.asl-risks .tone-red{background:#b42318}.asl-risks .tone-amber{background:#b45309}.asl-risks .tone-green{background:#047857}.asl-risks .tone-blue{background:#1d4ed8}.panel .dots{display:flex;gap:.3rem;margin:0 0 .5rem}.panel .dots span{width:.5rem;height:.5rem;border-radius:9px;background:#c4b5fd}.asl-quote{background:#5b2dbe;color:#fff;padding:1rem 1.2rem;border-radius:12px}.asl-section.variant-card{background:#fff;padding:1rem}""",
     "editorial": """
+.asl-badge{border-radius:999px}
 .asl-title h1{font-size:3rem;font-weight:500;letter-spacing:-0.02em}
 .asl-hero{background:transparent;border:0;border-top:1px solid var(--accent);border-bottom:1px solid var(--accent);border-radius:0;padding:.8rem 0;font-style:italic}
 .asl-title.variant-split{display:grid;grid-template-columns:1.5fr .8fr;gap:1.5rem;align-items:end}
@@ -291,6 +338,7 @@ p.drop::first-letter{float:left;font-size:3.1rem;line-height:.8;padding-right:.3
 .asl-quote.pull{font-size:1.65rem;margin:1.1rem 0 1.3rem}
 """,
     "playful": """
+.asl-badge{border-radius:999px}
 a{color:#7f1d1d}
 .asl-code a{color:#ffe08a}
 .asl-title h1{font-size:2.5rem;background:#ffe08a;display:inline-block;padding:.15rem .6rem;border:3px solid #1f1300;border-radius:14px;box-shadow:4px 4px 0 #1f1300}
@@ -379,7 +427,7 @@ def sheet_extra() -> str:
         ".asl-diagram-notes .when{font-weight:700}"
         ".asl-diagram-notes .what{display:block;margin:.1rem 0 0}"
         ".asl-diagram text{fill:var(--ink);font-family:var(--font)}"
-        ".asl-diagram .box{fill:var(--surface);stroke:var(--line);stroke-width:1.5px}"
+        ".asl-diagram .box{fill:var(--surface);stroke:var(--edge,var(--line));stroke-width:1.5px}"
         ".asl-diagram .hi{stroke:var(--accent);stroke-width:2.5px}"
         ".asl-diagram .edge{fill:none;stroke:var(--ink);stroke-width:1.5px}"
         ".asl-diagram .dash{stroke-dasharray:4 3}"

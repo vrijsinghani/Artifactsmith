@@ -290,5 +290,5 @@ def test_rasterized_chart_is_a_colored_png_and_garbage_svg_falls_back():
     assert png is not None
     image = Image.open(io.BytesIO(png)).convert("RGB")
     colors = {color for _count, color in image.getcolors(image.size[0] * image.size[1]) or []}
-    assert (11, 92, 171) in colors
+    assert (13, 92, 117) in colors
     assert rasterize_svg("<svg></not>") is None

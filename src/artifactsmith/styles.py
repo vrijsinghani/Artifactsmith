@@ -11,7 +11,7 @@ STYLE_HELP = ", ".join(STYLES)
 _QUALITY = (
     "- Works on iPhone width and on desktop. Keep body text readable: strong contrast and a "
     "comfortable line length (about 68ch). Use HTML tables for tabular data. Draw every visual "
-    "with HTML and CSS only (system font stacks; no scripts, no webfonts, no remote images as decoration)."
+    "with HTML and CSS only. Use the fonts named for that style. No scripts. No remote images as decoration."
 )
 
 

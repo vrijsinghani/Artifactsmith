@@ -195,7 +195,7 @@ def _assert_page_csp(header: str) -> None:
         "media-src 'self' data:",
         "style-src 'unsafe-inline'",
         "script-src 'none'",
-        "font-src data:",
+        "font-src 'self' data:",
         "connect-src 'none'",
         "form-action 'none'",
         "frame-ancestors 'none'",

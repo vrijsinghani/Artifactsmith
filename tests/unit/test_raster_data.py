@@ -132,7 +132,7 @@ def test_csp_allows_same_origin_media() -> None:
     assert "script-src 'none'" in EXPORT_CSP
     assert EXPORT_CSP == (
         "default-src 'none'; script-src 'none'; style-src 'unsafe-inline'; "
-        "img-src 'self' data:; font-src data:; object-src 'none'; base-uri 'none'; form-action 'none'; "
+        "img-src 'self' data:; font-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'; "
         "media-src 'self'"
     )
     assert CSP.startswith(

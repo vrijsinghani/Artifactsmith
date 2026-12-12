@@ -28,6 +28,8 @@ The model writes content. A renderer on the server turns that content into bytes
 
 WeasyPrint needs Pango, Cairo, GdkPixbuf, and a font. `docker/Dockerfile` installs those packages.
 
+The house style uses two fonts that ship with the app, Public Sans for text and Atkinson Hyperlegible Mono for code. Both are SIL OFL 1.1. A share or preview page loads them from `/s/_fonts-assets/` on the same origin. The PDF renderer embeds those files and still refuses every other URL. Word keeps Calibri and Courier New. Excel header rows use the house surface fill, a bold font, a thin bottom edge, and a frozen header. A download still opens when the viewer has no copy of the font files, because the page names a system font after the bundled one.
+
 PDF uses WeasyPrint because it runs in the slim image without Chromium. Browser print-to-PDF would add a browser. ReportLab would mean laying out the page without CSS.
 
 ## Prompts

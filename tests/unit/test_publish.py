@@ -694,7 +694,7 @@ async def test_failed_format_change_keeps_artifact_format(svc: Service, no_model
 
 
 _BOLD = "linear-gradient(135deg,#1b1464,#5b2dbe)"
-_HOUSE = "border-bottom:4px solid"
+_HOUSE = "Public Sans"
 _STYLED = "<html><head><style>body{color:#111;font:16px sans-serif}</style></head><body><p>Hi</p></body></html>"
 _BARE = "<html><body><p>Hi</p></body></html>"
 

@@ -20,13 +20,13 @@ _FOOTER_STYLE = (
     "box-sizing:border-box!important;width:auto!important;max-width:100%!important;min-width:0!important;"
     "height:auto!important;max-height:none!important;overflow:visible!important;"
     "margin:1.25rem 0 0!important;padding:0.75rem 1rem 1rem!important;"
-    "font:400 12px/1.4 system-ui,sans-serif!important;color:#6b7280!important;background:transparent!important;"
+    "font:400 12px/1.4 system-ui,sans-serif!important;color:#5b6b7d!important;background:transparent!important;"
     "text-align:left!important;text-indent:0!important;letter-spacing:normal!important;"
     "white-space:normal!important;overflow-wrap:anywhere!important;word-break:break-word!important;"
     "pointer-events:auto!important;"
 )
 _LINK_STYLE = (
-    "color:#6b7280!important;font:400 12px/1.4 system-ui,sans-serif!important;"
+    "color:#5b6b7d!important;font:400 12px/1.4 system-ui,sans-serif!important;"
     "text-decoration:underline!important;visibility:visible!important;opacity:1!important;"
     "display:inline!important;white-space:normal!important;overflow-wrap:anywhere!important;"
     "pointer-events:auto!important;"

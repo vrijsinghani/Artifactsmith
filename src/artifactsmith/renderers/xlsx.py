@@ -186,6 +186,29 @@ def _literal_cell(ws: Any, row: int, col: int, value: object, *, force_text: boo
         cell.hyperlink = href
 
 
+def _style_sheet(ws: Any) -> None:
+    """Bold header, surface fill, thin bottom edge, frozen header, widths from the text."""
+    from openpyxl.styles import Border, Font, PatternFill, Side
+
+    fill = PatternFill(fill_type="solid", fgColor="F2F5F8")
+    font = Font(bold=True)
+    edge = Border(bottom=Side(style="thin", color="111C26"))
+    for cell in ws[1]:
+        cell.font = font
+        cell.fill = fill
+        cell.border = edge
+    for column in ws.columns:
+        letter = column[0].column_letter
+        longest = 0
+        for cell in column:
+            if cell.value is None:
+                continue
+            longest = max(longest, len(str(cell.value)))
+        if longest:
+            ws.column_dimensions[letter].width = min(60, longest)
+    ws.freeze_panes = "A2"
+
+
 def _write_row(ws: Any, row: int, values: Sequence[object], *, id_cols: frozenset[int] = frozenset()) -> None:
     for col, value in enumerate(values, start=1):
         _literal_cell(ws, row, col, value, force_text=col in id_cols)
@@ -237,6 +260,7 @@ class XlsxRenderer:
                 for i, row in enumerate(b.rows, start=2):
                     padded = list(row) + [""] * max(0, width - len(row))
                     _write_row(ws, i, padded[:width], id_cols=id_cols)
+                _style_sheet(ws)
                 continue
             pending_sheet = None
             if b.kind == "paragraph":
@@ -249,11 +273,13 @@ class XlsxRenderer:
             ws = wb.create_sheet(_sheet_name(title or "Data", used, 1))
             _write_row(ws, 1, ["content"])
             _write_row(ws, 2, [body.strip() or "(empty)"])
+            _style_sheet(ws)
         if notes:
             nws = wb.create_sheet(_NOTES_NAME)
             _write_row(nws, 1, ["notes"])
             for i, line in enumerate(notes, start=2):
                 _write_row(nws, i, [line])
+            _style_sheet(nws)
         buf = io.BytesIO()
         wb.save(buf)
         files = {
