@@ -326,6 +326,8 @@ def test_r11_fonts_are_served_and_packaged() -> None:
         head = client.head(f"/s/_fonts-assets/{item.served}")
         assert head.status_code == 200
         assert head.headers["content-type"] == "font/woff2"
+        denied = client.options(f"/s/_fonts-assets/{item.served}")
+        assert denied.status_code == 405
         packaged = importlib.resources.files("artifactsmith").joinpath("fonts", item.filename).read_bytes()
         assert hashlib.sha256(packaged).hexdigest() == item.digest
         assert font_bytes(item.served) == packaged

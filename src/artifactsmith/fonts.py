@@ -94,16 +94,24 @@ def bundled_font_for_url(url: str) -> bytes | None:
     return item.read()
 
 
+# WeasyPrint 70 accepts one weight per @font-face, not a 100 900 range.
+_PDF_WEIGHTS = (400, 700)
+
+
 def pdf_font_css() -> str:
-    """@font-face rules whose src the PDF fetcher can read. No remote URL."""
+    """@font-face rules whose src the PDF fetcher can read. No remote URL.
+
+    Each packaged file is declared twice, at regular (400) and bold (700).
+    """
     parts: list[str] = []
     for item in FONTS:
-        parts.append(
-            "@font-face{"
-            f'font-family:"{item.family}";font-style:{item.style};font-weight:100 900;'
-            f'src:url("am-font:{item.filename}") format("woff2")'
-            "}"
-        )
+        for weight in _PDF_WEIGHTS:
+            parts.append(
+                "@font-face{"
+                f'font-family:"{item.family}";font-style:{item.style};font-weight:{weight};'
+                f'src:url("am-font:{item.filename}") format("woff2")'
+                "}"
+            )
     return "".join(parts)
 
 
