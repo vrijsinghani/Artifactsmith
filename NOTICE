@@ -50,3 +50,15 @@ line grammar, and the idea that a sequence column grows with its label, from the
    a dashed `-->`, `note A: text`, `date | title`, and indented trees.
    Sequence columns widen so the label is not squeezed into the shaft (sequence.js).
    The Python is not a copy of those files. Drawings are static inline SVG.
+
+House text and code fonts (src/artifactsmith/fonts/):
+
+8. Public Sans, from https://github.com/uswds/public-sans
+   Copyright 2015 The Public Sans Project Authors. Licensed under the SIL Open Font License 1.1
+   (copy in licenses/OFL-public-sans.txt). The file in this repo is the Latin variable subset
+   from @fontsource-variable/public-sans 5.3.1 (upright and italic).
+
+9. Atkinson Hyperlegible Mono, from https://github.com/googlefonts/atkinson-hyperlegible-next-mono
+   Copyright 2020-2024 The Atkinson Hyperlegible Mono Project Authors. Licensed under the SIL Open
+   Font License 1.1 (copy in licenses/OFL-atkinson-hyperlegible-mono.txt). The file in this repo is
+   the Latin variable subset from @fontsource-variable/atkinson-hyperlegible-mono 5.3.1.

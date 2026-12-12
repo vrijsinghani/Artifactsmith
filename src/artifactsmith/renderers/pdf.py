@@ -9,10 +9,22 @@ from .md_parse import blocks_to_simple_html, parse_blocks
 
 
 class DenyAllURLFetcher:
-    """WeasyPrint 70+ URLFetcher-compatible object that never fetches."""
+    """WeasyPrint 70+ URLFetcher. Allows the three bundled font files and nothing else."""
+
+    _fail_on_errors = False
+
+    def __call__(self, url: str) -> Any:
+        return self.fetch(url)
 
     def fetch(self, url: str, headers: Any = None) -> Any:
-        raise ValueError(f"WeasyPrint URL fetch denied: {url}")
+        from ..fonts import bundled_font_for_url
+
+        data = bundled_font_for_url(url)
+        if data is None:
+            raise ValueError(f"WeasyPrint URL fetch denied: {url}")
+        from weasyprint.urls import URLFetcherResponse
+
+        return URLFetcherResponse(url, data, {"Content-Type": "font/woff2"})
 
 
 class PdfRenderer:

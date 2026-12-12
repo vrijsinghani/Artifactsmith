@@ -17,7 +17,7 @@ def _apply_run_props(rpr: Any, span: InlineSpan, *, hyperlink: bool) -> None:
 
     if hyperlink:
         color = OxmlElement("w:color")
-        color.set(qn("w:val"), "0563C1")
+        color.set(qn("w:val"), "0D5C75")
         rpr.append(color)
         u = OxmlElement("w:u")
         u.set(qn("w:val"), "single")
@@ -33,7 +33,19 @@ def _apply_run_props(rpr: Any, span: InlineSpan, *, hyperlink: bool) -> None:
         rpr.append(fonts)
 
 
-def _add_text_with_links(paragraph: Any, text: str) -> None:
+def _shade_cell(cell: Any, fill: str) -> None:
+    from docx.oxml import OxmlElement
+    from docx.oxml.ns import qn
+
+    props = cell._tc.get_or_add_tcPr()
+    shade = OxmlElement("w:shd")
+    shade.set(qn("w:val"), "clear")
+    shade.set(qn("w:color"), "auto")
+    shade.set(qn("w:fill"), fill)
+    props.append(shade)
+
+
+def _add_text_with_links(paragraph: Any, text: str, *, bold: bool = False) -> None:
     """Append runs to a paragraph; public URLs become external hyperlinks."""
     from docx.opc.constants import RELATIONSHIP_TYPE as RT
     from docx.oxml import OxmlElement
@@ -46,7 +58,7 @@ def _add_text_with_links(paragraph: Any, text: str) -> None:
             continue
         if span.href is None:
             run = paragraph.add_run(display)
-            run.bold = span.bold
+            run.bold = span.bold or bold
             run.italic = span.italic
             if span.code:
                 run.font.name = "Courier New"
@@ -59,6 +71,8 @@ def _add_text_with_links(paragraph: Any, text: str) -> None:
         run_el = OxmlElement("w:r")
         rpr = OxmlElement("w:rPr")
         _apply_run_props(rpr, span, hyperlink=True)
+        if bold and not span.bold:
+            rpr.append(OxmlElement("w:b"))
         run_el.append(rpr)
         text_el = OxmlElement("w:t")
         text_el.set("{http://www.w3.org/XML/1998/namespace}space", "preserve")
@@ -78,7 +92,8 @@ def _add_table(doc: Any, headers: list[str], rows: list[list[str]]) -> None:
     for index, header in enumerate(headers):
         if index < cols:
             hdr[index].text = ""
-            _add_text_with_links(hdr[index].paragraphs[0], header)
+            _add_text_with_links(hdr[index].paragraphs[0], header, bold=True)
+            _shade_cell(hdr[index], "F2F5F8")
     for row_index, row in enumerate(rows):
         cells = table.rows[row_index + 1].cells
         for col_index, val in enumerate(row):
@@ -118,12 +133,17 @@ class DocxRenderer:
 
     def render(self, *, title: str, body: str) -> RenderOutput:
         from docx import Document
-        from docx.shared import Pt
+        from docx.shared import Pt, RGBColor
 
         doc = Document()
         style = doc.styles["Normal"]
         style.font.name = "Calibri"
         style.font.size = Pt(11)
+        ink = RGBColor.from_string("111C26")
+        for style_name in ("Title", "Heading 1", "Heading 2", "Heading 3", "Heading 4"):
+            heading = doc.styles[style_name]
+            heading.font.color.rgb = ink
+            heading.font.name = "Calibri"
         if title:
             doc.add_heading(strip_ooxml_controls(title), level=0)
         blocks = parse_blocks(body)

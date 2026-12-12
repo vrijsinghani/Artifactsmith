@@ -1,0 +1,431 @@
+"""House style rules. The other five styles keep their own palette."""
+
+from __future__ import annotations
+
+import hashlib
+import importlib.resources
+import re
+from pathlib import Path
+
+import tinycss2
+from starlette.testclient import TestClient
+
+from artifactsmith import builder
+from artifactsmith.fonts import ATKINSON, FONTS, font_bytes, inject_fonts
+from artifactsmith.layout.css import (
+    GRAPHIC_PAIRS,
+    UI_PAIRS,
+    sheet_extra,
+    stylesheet,
+)
+from artifactsmith.layout.model import CALL_LABELS
+from artifactsmith.layout.prompt import _EXAMPLE
+from artifactsmith.markdown_view import markdown_share_html
+from artifactsmith.renderers.docx_renderer import DocxRenderer
+from artifactsmith.renderers.html_export import EXPORT_CSP
+from artifactsmith.renderers.md_parse import blocks_to_simple_html, parse_blocks
+from artifactsmith.renderers.pdf import DenyAllURLFetcher, PdfRenderer
+from artifactsmith.renderers.xlsx import XlsxRenderer
+from artifactsmith.server import CSP, preview_app
+from artifactsmith.share_credit import CREDIT_TEXT
+from artifactsmith.styles import _QUALITY
+
+ROOT = Path(__file__).resolve().parents[2]
+SAMPLES = ROOT / "tests" / "fixtures" / "style_samples"
+CSS = stylesheet("house") + sheet_extra()
+_MAIN_CSP = CSP.replace("font-src 'self' data:", "font-src data:", 1)
+_BANNED = (
+    "Inter",
+    "Roboto",
+    "Poppins",
+    "Montserrat",
+    "Open Sans",
+    "Lato",
+    "Archivo",
+    "DM Sans",
+    "Manrope",
+    "Plus Jakarta Sans",
+    "Space Grotesk",
+    "Geist",
+    "Funnel",
+    "Instrument Serif",
+    "Playfair",
+    "Fraunces",
+)
+_HYPE = ("Unlock", "Empower", "Seamless", "Elevate", "Supercharge", "Effortless")
+_FORBIDDEN_BORDER = frozenset({"h1", "h2", "asl-hero", "asl-callout", "asl-quote", "asl-title"})
+_SIDE_PROPS = frozenset(
+    {
+        "border",
+        "border-left",
+        "border-right",
+        "border-inline",
+        "border-inline-start",
+        "border-inline-end",
+        "border-left-width",
+        "border-right-width",
+        "border-inline-width",
+        "border-inline-start-width",
+        "border-inline-end-width",
+    }
+)
+
+
+def _pages() -> list[str]:
+    out: list[str] = []
+    for path in sorted(SAMPLES.glob("*.md")):
+        page = markdown_share_html(path.read_bytes(), title=path.stem, style="house")
+        out.append(page.decode("utf-8"))
+    assert len(out) == 4
+    return out
+
+
+def _channel(value: int) -> float:
+    raw = value / 255
+    if raw <= 0.04045:
+        return raw / 12.92
+    return ((raw + 0.055) / 1.055) ** 2.4
+
+
+def _contrast(fore: str, back: str) -> float:
+    def lum(color: str) -> float:
+        raw = color.lstrip("#")
+        red, green, blue = (int(raw[i : i + 2], 16) for i in (0, 2, 4))
+        return 0.2126 * _channel(red) + 0.7152 * _channel(green) + 0.0722 * _channel(blue)
+
+    hi, lo = max(lum(fore), lum(back)), min(lum(fore), lum(back))
+    return (hi + 0.05) / (lo + 0.05)
+
+
+def _rules(css: str, media: str | None = None) -> list[tuple[str | None, str, list[tinycss2.ast.Declaration]]]:
+    nodes = tinycss2.parse_stylesheet(css, skip_comments=True, skip_whitespace=True)
+    return list(_walk(nodes, media))
+
+
+def _walk(
+    nodes: list[tinycss2.ast.Node], media: str | None
+) -> list[tuple[str | None, str, list[tinycss2.ast.Declaration]]]:
+    found: list[tuple[str | None, str, list[tinycss2.ast.Declaration]]] = []
+    for node in nodes:
+        if node.type == "qualified-rule":
+            selector = tinycss2.serialize(node.prelude).strip()
+            decls = [
+                item
+                for item in tinycss2.parse_declaration_list(node.content, skip_whitespace=True)
+                if item.type == "declaration"
+            ]
+            found.append((media, selector, decls))
+        elif node.type == "at-rule" and node.lower_at_keyword == "media" and node.content is not None:
+            query = tinycss2.serialize(node.prelude)
+            inner = tinycss2.parse_rule_list(node.content, skip_comments=True, skip_whitespace=True)
+            found.extend(_walk(inner, query))
+    return found
+
+
+def _subjects(selector: str) -> list[str]:
+    return [part.strip().split()[-1] for part in selector.split(",") if part.strip()]
+
+
+def _classes(compound: str) -> set[str]:
+    plain = compound.split("::", 1)[0]
+    return set(re.findall(r"\.([A-Za-z_][\w-]*)", plain))
+
+
+def _element(compound: str) -> str:
+    plain = compound.split("::", 1)[0].split(":", 1)[0]
+    match = re.match(r"([a-z]+)", plain)
+    return match.group(1) if match else ""
+
+
+def _px(value: str) -> list[float]:
+    found = [float(item) for item in re.findall(r"(-?\d*\.?\d+)px", value)]
+    if not found and value.strip() in {"0", "none"}:
+        return [0.0]
+    return found
+
+
+def _value(decl: tinycss2.ast.Declaration) -> str:
+    return tinycss2.serialize(decl.value).strip()
+
+
+def test_r1_no_pills_or_eyebrows() -> None:
+    for page in _pages():
+        assert "\u00b7" not in page
+        assert not re.search(r'class="[^"]*\b(?:eyebrow|kicker|overline)\b', page)
+    assert "text-transform:uppercase" not in CSS.replace(" ", "")
+
+
+def test_r2_emphasis_is_underline_and_mark() -> None:
+    strong = [decls for _media, selector, decls in _rules(CSS) if selector.replace(" ", "") == "strong"]
+    assert strong
+    text = "".join(f"{item.name}:{_value(item)};" for item in strong[0])
+    assert "text-decoration:" in text
+    assert "text-decoration-color:" in text
+    assert any(selector.replace(" ", "").startswith("mark") for _m, selector, _d in _rules(CSS))
+    for _media, selector, decls in _rules(CSS):
+        if _element(_subjects(selector)[0]) != "strong" and "strong" not in _classes(_subjects(selector)[0]):
+            continue
+        names = {item.name for item in decls}
+        if "color" in names:
+            assert "text-decoration" in names
+
+
+def test_r3_borders_are_thin_and_headings_have_no_rules() -> None:
+    for media, selector, decls in _rules(CSS):
+        for decl in decls:
+            if decl.name in _SIDE_PROPS or decl.name.endswith("-width") and "border" in decl.name:
+                widths = _px(_value(decl))
+                assert widths, decl.name
+                assert max(widths) <= 2, (selector, decl.name, _value(decl))
+            if decl.name not in {"border-top", "border-bottom", "border-top-width", "border-bottom-width"}:
+                continue
+            for compound in _subjects(selector):
+                hit = _element(compound) in {"h1", "h2"} or _classes(compound) & _FORBIDDEN_BORDER
+                assert not hit, (selector, decl.name)
+        if media and "print" in media:
+            continue
+        if selector.replace(" ", "") != ".asl-stat":
+            continue
+        for compound in _subjects(selector):
+            if _classes(compound) != {"asl-stat"} or _element(compound):
+                continue
+            for decl in decls:
+                if decl.name == "background" or decl.name.startswith("background"):
+                    raise AssertionError(selector)
+                if (
+                    decl.name == "border"
+                    or decl.name.startswith("border-")
+                    and not decl.name.startswith("border-radius")
+                ):
+                    assert decl.name == "border-top", decl.name
+                    assert _px(_value(decl)) == [1.0]
+
+
+def test_r4_fonts_are_the_house_pair() -> None:
+    blob = CSS + "\n" + builder.SYSTEM
+    for name in _BANNED:
+        assert re.search(rf"\b{re.escape(name)}\b", blob, re.I) is None
+    injected = inject_fonts(CSS.encode("utf-8") + b"<head></head>")
+    text = injected.decode("ascii")
+    faces = text.count("@font-face{")
+    assert faces == 3
+    assert text.count("font-display:swap") == faces
+    assert text.count('rel="preload" as="font" type="font/woff2"') == 1
+    assert "crossorigin" in text
+    urls = re.findall(r'url\("([^"]+)"\)', text)
+    assert urls
+    assert all(item.startswith("/s/_fonts-assets/") for item in urls)
+    assert "http" not in text
+    assert "url(data:" not in text
+    assert "Public Sans" in builder.SYSTEM
+    assert ATKINSON in builder.SYSTEM
+
+
+def test_r5_contrast_and_accent_hue() -> None:
+    import colorsys
+
+    for fore, back in UI_PAIRS:
+        assert _contrast(fore, back) >= 3.0
+    for fore, back in GRAPHIC_PAIRS:
+        assert _contrast(fore, back) >= 3.0
+    red, green, blue = (int("0d5c75"[i : i + 2], 16) / 255 for i in (0, 2, 4))
+    hue = colorsys.rgb_to_hls(red, green, blue)[0] * 360
+    assert 170 <= hue <= 230
+
+
+def test_r6_no_glass_shadow_or_emoji() -> None:
+    compact = CSS.replace(" ", "")
+    assert "gradient(" not in compact
+    assert "backdrop-filter" not in compact
+    assert "blur(" not in compact
+    for _media, _selector, decls in _rules(CSS):
+        for decl in decls:
+            if decl.name == "box-shadow":
+                assert _value(decl) == "none"
+            if "radius" in decl.name:
+                assert _px(_value(decl))
+                assert max(_px(_value(decl))) <= 8
+    banned = re.compile("[\U0001f300-\U0001faff\u2728\u2b50]")
+    assert banned.search(CSS) is None
+    for page in _pages():
+        assert banned.search(page) is None
+
+
+def test_r7_no_motion() -> None:
+    assert "prefers-reduced-motion" in CSS
+    for media, selector, decls in _rules(CSS):
+        for decl in decls:
+            if decl.name not in {"transition", "animation"}:
+                continue
+            assert media and "prefers-reduced-motion" in media
+            assert _value(decl) == "none", (selector, decl.name)
+
+
+def test_r8_no_decoration_numbering() -> None:
+    for page in _pages():
+        assert 'class="sec"' not in page
+        assert 'class="idx"' not in page
+    for _media, _selector, decls in _rules(CSS):
+        for decl in decls:
+            if decl.name != "content":
+                continue
+            value = _value(decl)
+            assert not re.search(r"[●•·\[\]$]", value), value
+    tops: list[str] = []
+    for media, selector, decls in _rules(CSS):
+        if media and "print" in media:
+            continue
+        if selector.replace(" ", "") != ".asl-stat":
+            continue
+        for decl in decls:
+            if decl.name.startswith("background"):
+                raise AssertionError(decl.name)
+            if decl.name.startswith("border") and not decl.name.startswith("border-radius"):
+                assert decl.name == "border-top"
+                tops.append(_value(decl))
+    assert any(item.startswith("1px") for item in tops)
+
+
+def test_r9_no_hype_in_boilerplate() -> None:
+    blob = " ".join(CALL_LABELS.values()) + CREDIT_TEXT + _EXAMPLE + _QUALITY
+    for word in _HYPE:
+        assert word.lower() not in blob.lower()
+    assert " — " not in blob
+
+
+def test_r10_no_script_and_csp_font_src_only() -> None:
+    for page in _pages():
+        assert "<script" not in page.lower()
+        assert not re.search(r"\son[a-z]+=", page, re.I)
+    assert CSP == _MAIN_CSP.replace("font-src data:", "font-src 'self' data:", 1)
+    assert EXPORT_CSP == (
+        "default-src 'none'; script-src 'none'; style-src 'unsafe-inline'; "
+        "img-src 'self' data:; font-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'; "
+        "media-src 'self'"
+    )
+    assert CSP.count("font-src") == 1
+
+
+def test_r11_fonts_are_served_and_packaged() -> None:
+    client = TestClient(preview_app)
+    headers = {
+        "content-type": "font/woff2",
+        "cache-control": "public, max-age=31536000, immutable",
+        "access-control-allow-origin": "*",
+        "cross-origin-resource-policy": "cross-origin",
+        "x-content-type-options": "nosniff",
+        "content-security-policy": "default-src 'none'",
+    }
+    for item in FONTS:
+        response = client.get(f"/s/_fonts-assets/{item.served}")
+        assert response.status_code == 200
+        for key, value in headers.items():
+            assert response.headers[key] == value
+        assert "set-cookie" not in response.headers
+        assert hashlib.sha256(response.content).hexdigest() == item.digest
+        head = client.head(f"/s/_fonts-assets/{item.served}")
+        assert head.status_code == 200
+        assert head.headers["content-type"] == "font/woff2"
+        packaged = importlib.resources.files("artifactsmith").joinpath("fonts", item.filename).read_bytes()
+        assert hashlib.sha256(packaged).hexdigest() == item.digest
+        assert font_bytes(item.served) == packaged
+    bad = [
+        "/s/_fonts-assets/public-sans.00000000.woff2",
+        "/s/_fonts-assets/%2e%2e",
+        "/s/_fonts-assets/%2f",
+        f"/s/_fonts-assets/{FONTS[0].served}/",
+        f"/s/_fonts-assets/{FONTS[0].served}?x=1",
+    ]
+    for path in bad:
+        missed = client.get(path)
+        assert missed.status_code == 404
+        assert FONTS[0].served.encode() not in missed.content
+    assert (ROOT / "licenses" / "OFL-public-sans.txt").is_file()
+    assert (ROOT / "licenses" / "OFL-atkinson-hyperlegible-mono.txt").is_file()
+    plain = b"<html><head></head><body><p>No bundled family here.</p></body></html>"
+    assert inject_fonts(plain) is plain
+
+
+def test_r12_other_styles_keep_their_palette() -> None:
+    markers = {
+        "bold": "--accent:#5b2dbe",
+        "editorial": "--accent:#8f1d1d",
+        "playful": "--accent:#e85d4c",
+        "terminal": "--accent:#3dff9a",
+        "swiss": "--accent:#9a3412",
+    }
+    for name, marker in markers.items():
+        css = stylesheet(name)
+        assert marker in css
+        assert len(css.encode()) < 8192
+    assert len(stylesheet("house").encode()) < 8192
+
+
+def _pdf_bytes(data: bytes) -> bytes:
+    import zlib
+
+    parts = [data]
+    cursor = 0
+    while True:
+        start = data.find(b"stream", cursor)
+        if start < 0:
+            break
+        if data[start : start + 6] != b"stream":
+            cursor = start + 1
+            continue
+        body = start + 6
+        if data[body : body + 1] == b"\n":
+            body += 1
+        end = data.find(b"endstream", body)
+        if end < 0:
+            break
+        try:
+            parts.append(zlib.decompress(data[body:end]))
+        except zlib.error:
+            pass
+        cursor = end + len(b"endstream")
+    return b"\n".join(parts)
+
+
+def test_r13_pdf_embeds_house_fonts_and_draws_mermaid() -> None:
+    report = (SAMPLES / "1-report.md").read_text(encoding="utf-8")
+    pdf = PdfRenderer().render(title="Release readiness", body=report).files["document.pdf"]
+    text = _pdf_bytes(pdf)
+    assert b"Public Sans" in text
+    assert b"Atkinson Hyperlegible Mono" in text or b"Atkinson-Hyperlegible-Mono" in text
+    flow = (SAMPLES / "2-flow.md").read_text(encoding="utf-8")
+    html = blocks_to_simple_html("Flow", parse_blocks(flow))
+    assert "<svg" in html
+    assert "Agent sends content" in html
+    drawn = PdfRenderer().render(title="Flow", body=flow).files["document.pdf"]
+    painted = _pdf_bytes(drawn)
+    assert b" m\n" in painted
+    assert b" TJ\n" in painted
+    try:
+        DenyAllURLFetcher().fetch("https://example.com/x.png")
+    except ValueError as exc:
+        assert "denied" in str(exc).lower()
+    else:
+        raise AssertionError("remote image was fetched")
+
+
+def test_r14_docx_and_xlsx_use_house_colors() -> None:
+    body = "See the [notes](https://example.com/notes).\n\n| Area | Status |\n|---|---|\n| Sign-in | Done |\n"
+    docx = DocxRenderer().render(title="Report", body=body).files["document.docx"]
+    from io import BytesIO
+
+    from docx import Document
+    from openpyxl import load_workbook
+
+    document = Document(BytesIO(docx))
+    xml = document.element.xml
+    assert "0D5C75" in xml.upper()
+    assert "F2F5F8" in xml.upper()
+    assert str(document.styles["Heading 1"].font.color.rgb) == "111C26"
+    sheet = XlsxRenderer().render(title="Report", body=body).files["document.xlsx"]
+    book = load_workbook(BytesIO(sheet))
+    grid = book[book.sheetnames[0]]
+    assert grid.freeze_panes == "A2"
+    assert grid["A1"].font.bold is True
+    assert grid["A1"].fill.fgColor.rgb.endswith("F2F5F8")
+    assert grid["B2"].data_type != "f"

@@ -63,7 +63,7 @@ package-dir = { "" = "src" }
 where = ["src"]
 
 [tool.setuptools.package-data]
-artifactsmith = ["py.typed"]
+artifactsmith = ["py.typed", "fonts/*.woff2"]
 "artifactsmith.web" = ["static/og-trial.png", "static/home.html"]
 
 [tool.ruff]
@@ -91,7 +91,7 @@ disallow_untyped_defs = true
 pretty = true
 
 [[tool.mypy.overrides]]
-module = ["weasyprint", "cairosvg", "cairocffi", "docx", "docx.*", "mcp", "mcp.*", "boto3", "botocore.*", "tinyhtml5", "mdit_py_plugins", "mdit_py_plugins.*", "disposable_email_domains"]
+module = ["weasyprint", "weasyprint.*", "cairosvg", "cairocffi", "docx", "docx.*", "mcp", "mcp.*", "boto3", "botocore.*", "tinyhtml5", "mdit_py_plugins", "mdit_py_plugins.*", "disposable_email_domains"]
 ignore_missing_imports = true
 
 [tool.pytest.ini_options]

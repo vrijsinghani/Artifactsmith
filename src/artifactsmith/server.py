@@ -23,6 +23,7 @@ from . import __version__, stdio_mode
 from .asset_http import preview_asset, shared_asset, upload_asset
 from .assets import ASSET_BYTES_RE
 from .config import CFG, _setting
+from .fonts import FONT_HEADERS, font_bytes, inject_fonts
 from .llm import openai_key_missing
 from .markdown_view import MarkdownViewError, is_markdown_primary, markdown_share_html
 from .oauth_grants import resolve_bearer
@@ -791,7 +792,7 @@ mcp.custom_route("/.well-known/openai-apps-challenge", methods=["GET"])(openai_a
 # ---------------- preview origin (separate port = separate origin; no cookies, strict CSP) ----------------
 CSP = (
     "default-src 'none'; img-src 'self' data:; media-src 'self' data:; style-src 'unsafe-inline'; "
-    "script-src 'none'; font-src data:; connect-src 'none'; form-action 'none'; frame-ancestors 'none'; "
+    "script-src 'none'; font-src 'self' data:; connect-src 'none'; form-action 'none'; frame-ancestors 'none'; "
     "base-uri 'none'; sandbox allow-popups allow-popups-to-escape-sandbox allow-top-navigation-by-user-activation"
 )
 
@@ -824,11 +825,32 @@ def _not_found() -> PlainTextResponse:
 
 
 def _view_html(aid: str, page: bytes, *, credit: bool) -> bytes:
-    """Trial chrome, then the share credit. Preview and raw bytes skip the credit."""
-    shown = _trial_chrome(aid, page)
+    """Trial chrome, then house fonts, then the share credit. Downloads skip this."""
+    shown = inject_fonts(_trial_chrome(aid, page))
     if credit:
         return stamp_share_credit(shown)
     return shown
+
+
+def _font_miss() -> Response:
+    return Response(status_code=404, headers={"Cache-Control": "no-store"})
+
+
+async def font_asset_slash(_request: Request) -> Response:
+    return _font_miss()
+
+
+async def font_asset(request: Request) -> Response:
+    """One of the three house font files. Any other name is an empty 404."""
+    if request.url.query:
+        return _font_miss()
+    name = str(request.path_params.get("name", ""))
+    if "/" in name or name.endswith("/"):
+        return _font_miss()
+    data = font_bytes(name)
+    if data is None:
+        return _font_miss()
+    return Response(data, media_type="font/woff2", headers=FONT_HEADERS)
 
 
 def _asset_slash_redirect(request: Request, body: bytes) -> Response | None:
@@ -948,6 +970,9 @@ preview_app = Starlette(
         Route("/p/{token}/document.md", preview),
         Route("/p/{token}/{file}", preview_asset, methods=["GET", "HEAD"]),
         Route("/dl/{token}", download),
+        Route("/s/_fonts-assets", font_asset_slash, methods=["GET", "HEAD"]),
+        Route("/s/_fonts-assets/", font_asset_slash, methods=["GET", "HEAD"]),
+        Route("/s/_fonts-assets/{name:path}", font_asset, methods=["GET", "HEAD"]),
         Route("/s/{sid}", shared),
         Route("/s/{sid}/", shared),
         Route("/s/{sid}/document.md", shared),
