@@ -1,5 +1,5 @@
 # python:3.14-slim-trixie
-FROM python:3.15-slim-trixie@sha256:08a4c22c92b79ec821a7ad49768480039ee5b7accac3955228e75366e30abc8e
+FROM python:3.15-slim-trixie@sha256:b70a7fb3e60ceaf202ec9643be7d05cfddd334840ec58c54cda64242d743e41d
 ENV PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1
 # WeasyPrint needs Pango/Cairo (no headless browser). fonts-liberation covers PDF text.
 # fonts-dejavu-core draws the task-list box glyphs (U+2610, U+2611), which Liberation lacks.
